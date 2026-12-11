@@ -1,0 +1,14 @@
+[package]
+name = "writiq-cli"
+description = "Command-line access to the Writiq engine: check files, show insights, run evaluations."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "writiq"
+path = "src/main.rs"
+
+[dependencies]
+writiq-engine = { path = "../writiq-engine" }
+serde_json = { workspace = true }
