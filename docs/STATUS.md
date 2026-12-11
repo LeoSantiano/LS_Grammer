@@ -12,7 +12,9 @@ still open. Terms used below:
 ## Readiness in one paragraph
 
 All four surfaces (Windows, Android, browser extension, web) are built by CI from this
-repository on every push, with the engine and the web surfaces under automated tests. The
+repository on every push and exercised there: the engine and web surfaces by automated tests,
+the Windows app by installing it on a Windows runner and fixing text in Notepad with the
+shortcut, and the Android app on an emulator. The
 writing engine is the most mature part. The apps are complete enough for a private beta with
 real writers. They are not ready for a public store release: the Windows installer is unsigned,
 Android release signing needs the owner's key, and local AI has not yet been run with a real
@@ -24,10 +26,10 @@ model, because model files could not be downloaded into the development environm
 | --- | --- | --- | --- | --- |
 | Writing engine (all surfaces) | Yes | Yes: unit tests, regression corpus, false-alarm audit | Yes, in every surface below | Not applicable |
 | Writiq Studio (web) | Yes | Yes: 6 end-to-end tests in Chromium | Yes, in Chromium on Linux, desktop and phone sizes | No |
-| Windows app: writing app, tray, settings | Yes | Installer built in CI on Windows | See *Windows on a real runner* below | No |
-| Windows app: fix-anywhere shortcut | Yes | See below | See below | No |
+| Windows app: writing app, tray, settings | Yes | Installer built and installed in CI on Windows | The app starts and opens on a Windows runner; settings and tray only by code review | No |
+| Windows app: fix-anywhere shortcut | Yes | Yes: install, shortcut, fixes and paste-back into Notepad on a Windows runner | Yes, on a Windows runner (see below) | No |
 | Browser extension (Chrome, Edge) | Yes | Yes: 3 end-to-end tests with the extension loaded in Chromium | Yes, in Chromium on Linux | No |
-| Android app, Fix with Writiq, spell checker | Yes | APK built in CI; emulator test (see below) | See below | No |
+| Android app, Fix with Writiq, spell checker | Yes | Yes: APK built and exercised on an Android 14 emulator in CI | Yes, on the emulator; not yet on a physical phone | No |
 | Local AI: catalogue, verified download, runtime | Yes (Windows, Android 64-bit) | Unit tests; llama.cpp compiled and linked for Windows, Linux and Android | **Not yet with a real model** | No |
 
 ## Verification details
@@ -46,9 +48,8 @@ dropped number (using a stand-in model), the quick-fix panel, and a phone-sized 
 **Windows app.** The NSIS and MSI installers are built by CI on Windows Server. During
 development the same app ran on Linux (WebKitGTK), where the sample letter was checked in 91 ms
 and Ctrl+Alt+W opened the quick-fix panel next to the cursor. The Windows-only parts (copying
-the selection, pasting back, restoring the clipboard, reading the active app's name) were
-type-checked for Windows. CI now also installs the app on a Windows runner and uses the shortcut
-in Notepad; see *Windows on a real runner*.
+the selection, pasting back, restoring the clipboard, reading the active app's name) are
+exercised on Windows by CI; see *Windows on a real runner*.
 
 **Browser extension.** Three Playwright tests load the built extension into Chromium: mistakes in
 a text area are underlined and fixed in place; rich-text editors work; password fields and fields
@@ -56,16 +57,47 @@ with spell checking off are never read.
 
 **Android.** The JNI bridge was exercised from a Java VM on Linux: engine start 0.58 s, sample
 check 27 ms, offsets correct after emoji, errors surfaced as exceptions. The full app is compiled
-and packaged by CI for arm64-v8a, armeabi-v7a (no local AI) and x86_64. CI also installs the APK
-on an Android 14 emulator; see *Android on an emulator*.
+and packaged by CI for arm64-v8a, armeabi-v7a (no local AI) and x86_64, then used on an Android 14
+emulator; see *Android on an emulator*. It has not been tried on a physical phone, so speed on
+real phone processors is not yet known.
 
 ## Windows on a real runner
 
-_Filled in from CI._
+The `windows-device` CI job installs Writiq on a GitHub-hosted Windows runner (Windows 11 desktop)
+from the installer CI just built, then does what a person would do
+(`scripts/windows-smoke.ps1`):
+
+1. Silent per-user install; the app starts and its main window opens.
+2. Types "Thank you for you're quick reply. I recieved the letter." into Notepad and selects it.
+3. Presses Ctrl+Alt+W. The quick-fix panel opens in front, titled *From Notepad*, with both
+   mistakes underlined.
+4. Applies both fixes from the keyboard (F8, Alt+Enter) and presses Ctrl+Enter.
+5. Reads Notepad back: "Thank you for your quick reply. I received the letter." The clipboard
+   holds what it held before the shortcut was pressed.
+
+All eight checks passed in CI runs 48772111645 and 48773792471. Screenshots of the main window and
+the panel over Notepad are reported with the run when it is started with *screenshots* on.
 
 ## Android on an emulator
 
-_Filled in from CI._
+The `android-device` CI job installs the APK on an Android 14 emulator (Pixel 6 profile, x86_64)
+and walks through the app with `scripts/android-smoke.sh`:
+
+1. First launch shows the welcome screen; choosing Indian English and *Start writing* opens the
+   sample letter.
+2. The letter is checked on the device: 7 suggestions (5 correctness, 1 clarity, 1 audience), with
+   "do the needful" and "preponed" accepted as Indian English.
+3. Tapping the summary opens the suggestion card ("Your or you're", with "your" as the fix).
+4. *Fix 5* corrects all five mistakes.
+5. *Fix with Writiq*, opened with the same intent the text-selection menu sends, checks "I am
+   knowing the answer and I recieved the letter yesterday.", finds both mistakes, fixes them and
+   offers *Replace*.
+6. Writiq is listed as an Android spell checker, and nothing crashed.
+
+All checks passed (CI run 48772111645). The screenshots from that run also showed a layout fault:
+on a narrow screen the suggestion summary wrapped letter by letter and made the bottom bar too
+tall. That is fixed, and the test now measures the bar so it cannot come back unnoticed; run
+48773792471 passed all 12 checks with the fix.
 
 ## Known limitations
 
