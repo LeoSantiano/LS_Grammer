@@ -1,0 +1,25 @@
+[package]
+name = "writiq-android"
+description = "JNI bridge between Writiq's Android app and the Rust engine and local AI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "writiq"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["llama"]
+llama = ["writiq-ai/llama"]
+
+[dependencies]
+jni = "0.21"
+serde = { workspace = true }
+serde_json = { workspace = true }
+writiq-engine = { path = "../writiq-engine" }
+writiq-ai = { path = "../writiq-ai", default-features = false }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+writiq-ai = { path = "../writiq-ai", default-features = false, features = ["android"] }

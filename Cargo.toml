@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/desktop/src-tauri",
+    "crates/writiq-ai",
+    "crates/writiq-android",
+    "crates/writiq-engine",
+    "crates/writiq-cli",
+    "crates/writiq-wasm",
+]
+# CI builds and tests each package on the platform it targets (see .github/workflows).
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/LeoSantiano/LS_Grammer"
+authors = ["Writiq contributors"]
+
+[workspace.dependencies]
+harper-core = { version = "=3.2.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+similar = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3

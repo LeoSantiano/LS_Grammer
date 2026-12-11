@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/spell_checker_label"
+    android:settingsActivity="app.writiq.ui.MainActivity">
+    <subtype
+        android:label="@string/english"
+        android:languageTag="en"
+        android:subtypeLocale="en" />
+</spell-checker>

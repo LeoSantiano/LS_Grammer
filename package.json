@@ -1,0 +1,15 @@
+{
+  "name": "writiq",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Writiq: better writing, without limits. Free, private, on-device writing intelligence.",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "wasm": "node scripts/build-wasm.mjs",
+    "studio:dev": "pnpm --filter @writiq/studio dev",
+    "studio:build": "pnpm --filter @writiq/studio build",
+    "extension:build": "pnpm --filter @writiq/extension build",
+    "test:e2e": "pnpm --filter @writiq/studio test:e2e"
+  }
+}

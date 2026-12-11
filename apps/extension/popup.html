@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Writiq</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/icons/32.png" width="24" height="24" alt="" />
+        <strong>writiq</strong>
+        <span class="private">On this device</span>
+      </header>
+      <label class="row switch">
+        <span><b>Check writing on <span id="site">this site</span></b></span>
+        <input type="checkbox" id="site-on" />
+      </label>
+      <label class="row">
+        <span>Your English</span>
+        <select id="variety"></select>
+      </label>
+      <div class="row">
+        <span>Readers</span>
+        <div class="seg" role="group" aria-label="Readers">
+          <button id="aud-local" type="button">Local</button>
+          <button id="aud-global" type="button">Global</button>
+        </div>
+      </div>
+      <label class="row">
+        <span>Advice</span>
+        <select id="strictness">
+          <option value="relaxed">Only mistakes</option>
+          <option value="balanced">Mistakes and clarity</option>
+          <option value="thorough">Everything, including style</option>
+        </select>
+      </label>
+      <p class="note" id="words"></p>
+      <p class="note">
+        Writiq checks text in your browser. Nothing you type is uploaded, and the extension has no
+        permission to send data anywhere. Password, email and payment fields are never read.
+      </p>
+      <button id="reset" class="quiet" type="button">Clear ignored suggestions and my words</button>
+    </main>
+    <script type="module" src="/src/popup.ts"></script>
+  </body>
+</html>

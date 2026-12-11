@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What Writiq's own windows may do. Writing checks run inside the window; files, the clipboard and local AI go through Writiq's own commands.",
+  "windows": ["main", "quick"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}
