@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Install Writiq on a running emulator, walk through the main flows the way a person would, and
+# record what the screen shows. Every check is written to <out>/summary.txt as PASS or FAIL.
+# Usage: android-smoke.sh <apk> <out-dir>
+set -u
+APK="$1"
+OUT="$2"
+mkdir -p "$OUT"
+SUMMARY="$OUT/summary.txt"
+: > "$SUMMARY"
+UI="$(dirname "$0")/android-ui.py"
+failed=0
+
+pass() { echo "PASS $*" | tee -a "$SUMMARY"; }
+fail() { echo "FAIL $*" | tee -a "$SUMMARY"; failed=1; }
+dump() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+}
+# wait_for <regex> <seconds>: prints "x y label" once a node matches.
+wait_for() {
+  for _ in $(seq 1 "$2"); do
+    dump
+    if python3 "$UI" "$OUT/ui.xml" find "$1"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+tap() {
+  local r
+  r=$(wait_for "$1" "${2:-15}") || return 1
+  # shellcheck disable=SC2086
+  set -- $r
+  adb shell input tap "$1" "$2"
+}
+label() { echo "$1" | cut -d' ' -f3-; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+screen_text() { dump; python3 "$UI" "$OUT/ui.xml" texts > "$OUT/$1.txt"; }
+
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 && pass "Installed the APK" || { fail "Install: $(tail -1 "$OUT/install.txt")"; exit 1; }
+adb logcat -c
+
+start=$(date +%s%N)
+adb shell am start -W -n app.writiq/.ui.MainActivity > "$OUT/launch.txt" 2>&1
+if wait_for "Which English do you write" 30 > /dev/null; then
+  pass "First launch shows the welcome screen"
+else
+  fail "Welcome screen did not appear"
+fi
+shot 1-welcome
+screen_text 1-welcome
+
+tap "^Indian English$" && pass "Chose Indian English" || fail "Could not choose Indian English"
+tap "^Start writing$" && pass "Tapped Start writing" || fail "Could not tap Start writing"
+if r=$(wait_for "suggestions?: " 60); then
+  ms=$(( ($(date +%s%N) - start) / 1000000 ))
+  pass "Sample letter checked on the device (${ms} ms from launch, including the welcome screen): $(label "$r")"
+else
+  fail "No suggestions appeared for the sample letter"
+fi
+shot 2-editor
+screen_text 2-editor
+
+if tap "suggestions?: "; then
+  sleep 1
+  if r=$(wait_for "^Next suggestion$" 10); then
+    dump
+    title=$(python3 "$UI" "$OUT/ui.xml" texts | grep -A2 -E "^(Correctness|Clarity|Style|Audience)$" | head -3 | tr '\n' ' ')
+    pass "Tapping the summary opens a suggestion card: $title"
+  else
+    fail "Suggestion card did not open"
+  fi
+fi
+shot 3-card
+screen_text 3-card
+
+if tap "^Fix [0-9]+$" 5; then
+  if r=$(wait_for "^Fixed [0-9]+ mistakes?$" 10); then pass "Fix all: $(label "$r")"; else fail "Fix all gave no confirmation"; fi
+else
+  fail "No Fix all button"
+fi
+shot 4-fixed
+screen_text 4-fixed
+
+# "Fix with Writiq" from another app's text-selection menu sends this same intent.
+adb shell "am start -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'I am knowing the answer and I recieved the letter yesterday.' -n app.writiq/.ui.ProcessTextActivity" > "$OUT/panel-launch.txt" 2>&1
+if r=$(wait_for "suggestions?: " 30); then pass "Fix with Writiq panel checked the selected text: $(label "$r")"; else fail "Fix with Writiq panel did not check the text"; fi
+shot 5-panel
+screen_text 5-panel
+if tap "^Fix [0-9]+$" 5 && wait_for "^Replace$" 10 > /dev/null; then pass "Panel fixed the text and offers Replace"; else fail "Panel did not offer Replace after fixing"; fi
+shot 6-panel-fixed
+
+if adb shell dumpsys textservices | grep -q "app.writiq"; then
+  pass "Writiq is available as a system spell checker"
+else
+  fail "Spell checker service is not registered"
+fi
+
+crashes=$(adb logcat -d -b crash)
+if [ -z "$crashes" ]; then
+  pass "No crashes"
+else
+  fail "Crash log:"
+  echo "$crashes" | head -40 | tee -a "$SUMMARY"
+fi
+adb logcat -d > "$OUT/logcat.txt"
+exit $failed

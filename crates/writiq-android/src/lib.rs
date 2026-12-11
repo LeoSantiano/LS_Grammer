@@ -198,7 +198,7 @@ fn support() -> Res<()> {
     }
     #[cfg(not(feature = "llama"))]
     {
-        Err("This build was made without local AI.".into())
+        Err("Local AI needs a 64-bit phone. Checking still works fully.".into())
     }
 }
 
@@ -337,7 +337,7 @@ pub extern "system" fn Java_app_writiq_engine_Native_aiGenerate(
         }
         #[cfg(not(feature = "llama"))]
         {
-            let _ = (h, id, prompt, params, sink);
+            let _ = (env, h, id, prompt, params, sink);
             unreachable!()
         }
     })

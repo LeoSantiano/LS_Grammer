@@ -185,7 +185,7 @@ fun CheckSummary(state: EditorState, modifier: Modifier = Modifier) {
     val counts = issues.groupingBy { it.category }.eachCount()
     val spoken = when {
         issues.isEmpty() -> "No suggestions"
-        else -> "${issues.size} suggestions: " + Category.entries.mapNotNull { c -> counts[c]?.let { "$it ${c.label.lowercase()}" } }.joinToString(", ") + ". Tap to review."
+        else -> "${issues.size} ${if (issues.size == 1) "suggestion" else "suggestions"}: " + Category.entries.mapNotNull { c -> counts[c]?.let { "$it ${c.label.lowercase()}" } }.joinToString(", ") + ". Tap to review."
     }
     Row(
         modifier

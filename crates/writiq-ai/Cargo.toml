@@ -10,7 +10,7 @@ default = ["llama"]
 # Inference through llama.cpp. Off for builds that only need the catalogue and downloader.
 llama = ["dep:llama-cpp-2"]
 # Android links the C++ runtime statically into Writiq's single native library.
-android = ["llama", "llama-cpp-2/android-static-stdcxx"]
+android = ["llama-cpp-2?/android-static-stdcxx"]
 
 [dependencies]
 serde = { workspace = true }
