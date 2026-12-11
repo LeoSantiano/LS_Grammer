@@ -278,7 +278,9 @@ impl Engine {
             }
             // A romanised Hindi word inside an English sentence is a choice, not a typo.
             if self.config.respect_other_languages
-                && c.kind == "spelling"
+                && matches!(c.kind.as_str(), "spelling" | "typo")
+                && c.end - c.start <= 12
+                && chars[c.start..c.end].iter().all(|ch| ch.is_alphabetic())
                 && language::is_romanised_hindi(&chars[c.start..c.end].iter().collect::<String>().to_lowercase())
             {
                 return false;
@@ -680,6 +682,9 @@ fn looks_like_name(
             let before: String = chars[..start].iter().rev().take_while(|c| **c != '\n').collect();
             before.trim().is_empty()
         });
+    if follows_sign_off(chars, start) {
+        return true;
+    }
     let lw = word.to_lowercase();
     let suggests_proper_noun = suggestions.iter().take(3).any(|s| {
         osa_distance(&lw, &s.to_lowercase()) <= 1 && dict.get_word_metadata_str(s).is_some_and(|m| m.is_proper_noun())
@@ -691,6 +696,30 @@ fn looks_like_name(
         return !suggestions.iter().take(3).any(|s| osa_distance(&lw, &s.to_lowercase()) <= 1);
     }
     true
+}
+
+/// Whether the word sits on a line straight after a sign-off such as "Warm regards," — the
+/// line that holds the writer's name.
+fn follows_sign_off(chars: &[char], start: usize) -> bool {
+    let line_start = chars[..start].iter().rposition(|c| *c == '\n').map_or(0, |i| i + 1);
+    if line_start == 0 {
+        return false;
+    }
+    let line_end = chars[start..].iter().position(|c| *c == '\n').map_or(chars.len(), |i| start + i);
+    let this_line: String = chars[line_start..line_end].iter().collect();
+    if this_line.split_whitespace().count() > 4 {
+        return false;
+    }
+    let prev_start = chars[..line_start - 1].iter().rposition(|c| *c == '\n').map_or(0, |i| i + 1);
+    let prev: String = chars[prev_start..line_start - 1].iter().collect::<String>().trim().to_lowercase();
+    let prev = prev.trim_end_matches([',', '.', '!']);
+    const SIGN_OFFS: &[&str] = &[
+        "regards", "warm regards", "kind regards", "best regards", "warmest regards", "with regards", "thanks and regards",
+        "thanks & regards", "sincerely", "yours sincerely", "sincerely yours", "yours faithfully", "yours truly", "yours",
+        "thanks", "thank you", "many thanks", "cheers", "best", "best wishes", "all the best", "love", "warmly",
+        "respectfully", "with gratitude", "gratefully", "cordially", "take care",
+    ];
+    SIGN_OFFS.contains(&prev)
 }
 
 /// Optimal string alignment distance (Levenshtein with adjacent transpositions).

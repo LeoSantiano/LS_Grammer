@@ -16,6 +16,7 @@ const MUST_CATCH: &[(&str, &str, &str)] = &[
     ("We need to make a seperate plan.", "seperate", "separate"),
     // Confusables
     ("Their going to be late.", "Their", "They're"),
+    ("Thank you for you're quick reply.", "you're", "your"),
     ("I could of done better.", "could of", "could have"),
     ("It was to late to call.", "to", "too"),
     ("Its a nice day.", "Its", "It's"),
@@ -69,6 +70,10 @@ const MUST_ACCEPT: &[(&str, Variety)] = &[
     ("I suggested that she apply for the role.", Variety::American),
     ("He advised me to apply early.", Variety::American),
     ("Depending on the weather, we may go out.", Variety::American),
+    ("Kal milte hain, if that works for you.", Variety::American),
+    ("Thank you, you're very kind. I know you're busy, so take your time.", Variety::American),
+    ("Thank you for your help.\n\nWarm regards,\nRohan", Variety::American),
+    ("See you soon.\nThanks,\nAnanya Krishnamurthy", Variety::American),
 ];
 
 #[test]

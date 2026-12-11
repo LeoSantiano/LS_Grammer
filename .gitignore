@@ -13,3 +13,5 @@ dist/
 /models/
 *.gguf
 .env
+test-results/
+playwright-report/

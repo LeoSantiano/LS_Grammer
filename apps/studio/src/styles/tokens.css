@@ -1,0 +1,157 @@
+/*
+ * Writiq design tokens.
+ *
+ * Palette: indigo ink and marigold, a pairing borrowed from indigo-dyed cloth and marigold
+ * garlands. Category colours follow the proofreader's coloured pencils: vermilion for
+ * correctness, teal for clarity, plum for style, marigold for audience notes.
+ * Type: Atkinson Hyperlegible Next (designed for legibility by the Braille Institute) for the
+ * interface; Literata (designed for long-form reading) for the writer's own text.
+ */
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/literata';
+@import '@fontsource-variable/literata/wght-italic.css';
+
+:root {
+  --font-ui: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-text: 'Literata Variable', 'Iowan Old Style', Georgia, serif;
+
+  /* light */
+  --desk: #e7e9f0;
+  --sheet: #ffffff;
+  --sheet-edge: #d5d9e6;
+  --ink: #1b1e33;
+  --ink-2: #4a4f6a;
+  --ink-3: #7a7f99;
+  --rule: #dfe2ec;
+  --indigo: #2e3592;
+  --indigo-2: #232a78;
+  --indigo-wash: #eceefb;
+  --marigold: #f2a32c;
+  --marigold-wash: #fdf2df;
+
+  --c-correctness: #d23d31;
+  --c-clarity: #0b8379;
+  --c-style: #86399c;
+  --c-audience: #c07408;
+  --w-correctness: #fbe9e7;
+  --w-clarity: #e2f4f2;
+  --w-style: #f4e8f7;
+  --w-audience: #fcf1dc;
+
+  --ok: #1f7a46;
+  --warn: #a65e00;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --shadow-sheet: 0 1px 0 var(--sheet-edge), 0 12px 32px -18px rgba(27, 30, 51, 0.35);
+  --shadow-pop: 0 18px 40px -16px rgba(27, 30, 51, 0.45), 0 0 0 1px var(--rule);
+
+  --text-size: 19px;
+  --text-leading: 1.72;
+  --measure: 68ch;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --desk: #13152a;
+  --sheet: #1c1f3a;
+  --sheet-edge: #2a2e52;
+  --ink: #e9eaf6;
+  --ink-2: #b4b7d3;
+  --ink-3: #8287aa;
+  --rule: #2f335a;
+  --indigo: #9aa2ff;
+  --indigo-2: #b9bfff;
+  --indigo-wash: #262a55;
+  --marigold: #f5b450;
+  --marigold-wash: #3a2e1b;
+
+  --c-correctness: #ff7a6e;
+  --c-clarity: #45cbbd;
+  --c-style: #d38ce6;
+  --c-audience: #f2b04c;
+  --w-correctness: #3d2430;
+  --w-clarity: #183a3d;
+  --w-style: #33264a;
+  --w-audience: #3a2f1e;
+
+  --ok: #5fd28f;
+  --warn: #f2b04c;
+  --shadow-sheet: 0 1px 0 var(--sheet-edge), 0 18px 40px -20px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 18px 40px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--rule);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--marigold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Category helpers */
+.cat-correctness { --cat: var(--c-correctness); --cat-wash: var(--w-correctness); }
+.cat-clarity { --cat: var(--c-clarity); --cat-wash: var(--w-clarity); }
+.cat-style { --cat: var(--c-style); --cat-wash: var(--w-style); }
+.cat-audience { --cat: var(--c-audience); --cat-wash: var(--w-audience); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.45em;
+  padding: 0.5em 0.95em;
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.1;
+  transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.btn-primary { background: var(--indigo); color: #fff; }
+:root[data-theme='dark'] .btn-primary { color: #11132a; }
+.btn-primary:hover { background: var(--indigo-2); }
+.btn-quiet { color: var(--ink-2); }
+.btn-quiet:hover { background: var(--indigo-wash); color: var(--ink); }
+.btn-outline { box-shadow: inset 0 0 0 1.5px var(--rule); color: var(--ink); }
+.btn-outline:hover { box-shadow: inset 0 0 0 1.5px var(--indigo); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+
+.chip {
+  display: inline-flex; align-items: center;
+  padding: 0.2em 0.65em;
+  border-radius: 999px;
+  background: var(--indigo-wash);
+  color: var(--indigo);
+  font-weight: 600;
+}

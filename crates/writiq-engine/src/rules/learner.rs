@@ -83,7 +83,17 @@ preposition or part of a verb: \"go to Delhi\", \"to read\".",
     min_strictness: Strictness::Relaxed,
 };
 
-pub static RULES: &[&RuleInfo] = &[&STATIVE, &SUGGEST_INF, &EXPLAIN_ME, &EXTRA_PREP, &MYSELF_INTRO, &SUBJECT_PRONOUNS, &TO_TOO];
+pub static YOURE_YOUR: RuleInfo = RuleInfo {
+    id: "writiq.YoureYour",
+    category: Category::Correctness,
+    kind: "word-choice",
+    title: "Your or you're",
+    explanation: "\"Your\" shows possession: \"your reply\", \"your team\". \"You're\" is short for \"you are\": \
+\"you're right\".",
+    min_strictness: Strictness::Relaxed,
+};
+
+pub static RULES: &[&RuleInfo] = &[&STATIVE, &SUGGEST_INF, &EXPLAIN_ME, &EXTRA_PREP, &MYSELF_INTRO, &SUBJECT_PRONOUNS, &TO_TOO, &YOURE_YOUR];
 
 pub fn run(ctx: &Ctx, out: &mut Vec<Hit>) {
     for s in ctx.sentences {
@@ -95,6 +105,44 @@ pub fn run(ctx: &Ctx, out: &mut Vec<Hit>) {
         myself_intro(ctx, &content, out);
         compound_subject(ctx, &content, out);
         to_too(ctx, &content, out);
+        youre_your(ctx, &content, out);
+    }
+}
+
+/// Words after which "you're" (you are) cannot follow, so "your" was meant:
+/// "thank you for you're reply", "I read you're message".
+const BEFORE_POSSESSIVE: &[&str] = &[
+    "for", "to", "with", "of", "about", "on", "in", "at", "by", "from", "into", "under", "after",
+    "before", "through", "during", "without", "within", "upon", "appreciate", "appreciated", "received",
+    "receive", "read", "got", "saw", "liked", "love", "loved", "need", "share", "shared", "send", "sent",
+    "check", "checked", "forward", "attach", "attached", "update", "updated", "submit", "submitted",
+];
+
+fn youre_your(ctx: &Ctx, content: &[usize], out: &mut Vec<Hit>) {
+    for i in 1..content.len() {
+        let t = &ctx.toks[content[i]];
+        if !t.is_any(&["you're", "youre"]) {
+            continue;
+        }
+        let prev = &ctx.toks[content[i - 1]];
+        let Some(next) = tok_at(ctx, content, i + 1) else { continue };
+        if !prev.is_any(BEFORE_POSSESSIVE) || next.kind != TokKind::Word {
+            continue;
+        }
+        // "about you're going" is still wrong, but "for you're not" etc. is better left to a human.
+        if next.lower.ends_with("ing") || next.is_any(&["not", "a", "an", "the", "so", "very", "too", "right", "welcome", "here", "there"]) {
+            continue;
+        }
+        if !(ctx.is_noun(&next.lower) || ctx.dict.get_word_metadata_str(&next.lower).is_some_and(|m| m.is_adjective())) {
+            continue;
+        }
+        out.push(Hit {
+            rule: &YOURE_YOUR,
+            start: t.start,
+            end: t.end,
+            message: format!("Use \u{201c}your\u{201d} before \u{201c}{}\u{201d}: it belongs to the reader.", next.text),
+            replacements: vec![match_case("your", &t.text)],
+        });
     }
 }
 

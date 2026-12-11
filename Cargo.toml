@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/writiq-engine",
     "crates/writiq-cli",
+    "crates/writiq-wasm",
 ]
 # Platform crates with heavy native toolchains are built from their own directories
 # (see docs/ARCHITECTURE.md): apps/desktop/src-tauri, crates/writiq-ai, crates/writiq-wasm, crates/writiq-android.

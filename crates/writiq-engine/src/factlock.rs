@@ -162,23 +162,27 @@ pub fn extract(text_in: &str) -> (Vec<Fact>, usize) {
         match t.kind {
             TokKind::Number => {
                 // Merge "3 pm", "10 %", "5 k".
-                let mut text = t.text.clone();
+                // `joined` is the comparison form ("3pm"); `shown` keeps the writer's spacing ("3 pm").
+                let mut joined = t.text.clone();
+                let mut shown = t.text.clone();
                 let mut end = k;
                 if let Some(n) = toks.get(k + 2) {
                     if toks[k + 1].kind == TokKind::Space
                         && matches!(n.lower.as_str(), "am" | "pm" | "a.m" | "p.m" | "%" | "percent" | "k" | "lakh" | "crore" | "million" | "billion")
                     {
-                        text = format!("{}{}", t.text, n.lower.replace("percent", "%"));
+                        joined = format!("{}{}", t.text, n.lower.replace("percent", "%"));
+                        shown = format!("{} {}", t.text, n.text);
                         end = k + 2;
                     }
                 }
                 if let Some(n) = toks.get(k + 1) {
                     if n.text == "%" {
-                        text = format!("{}%", t.text);
+                        joined = format!("{}%", t.text);
+                        shown = joined.clone();
                         end = k + 1;
                     }
                 }
-                facts.push(Fact { kind: FactKind::Number, key: number_key(&text), text });
+                facts.push(Fact { kind: FactKind::Number, key: number_key(&joined), text: shown });
                 k = end + 1;
                 continue;
             }
@@ -304,8 +308,8 @@ mod tests {
             FactMode::Strict,
         );
         assert!(!r.ok);
-        assert!(r.missing.iter().any(|f| f.text == "3pm"));
-        assert!(r.added.iter().any(|f| f.text == "4pm"));
+        assert!(r.missing.iter().any(|f| f.text == "3 pm"));
+        assert!(r.added.iter().any(|f| f.text == "4 pm"));
     }
 
     #[test]
