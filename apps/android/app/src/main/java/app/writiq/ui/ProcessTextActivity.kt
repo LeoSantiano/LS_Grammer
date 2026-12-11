@@ -125,8 +125,7 @@ private fun QuickFix(initial: String, readOnly: Boolean, app: String?, onReplace
         }
         editor.active?.let { IssueCard(editor, it, Modifier.padding(top = 8.dp)) }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            CheckSummary(editor, Modifier.weight(1f, fill = false))
-            Spacer(Modifier.weight(1f))
+            CheckSummary(editor, Modifier.weight(1f))
             if (editor.undo != null) {
                 IconButton(onClick = { editor.undoLast() }) { Icon(painterResource(R.drawable.ic_undo), contentDescription = "Undo") }
             }

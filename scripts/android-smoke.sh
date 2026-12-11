@@ -82,6 +82,16 @@ else
 fi
 shot 2-editor
 screen_text 2-editor
+# The bottom bar must stay one line high: [x1,y1][x2,y2] of the summary and the Rewrite button.
+summary_box=$(python3 "$UI" "$OUT/ui.xml" bounds "suggestions?: ")
+rewrite_box=$(python3 "$UI" "$OUT/ui.xml" bounds "^Rewrite$")
+size=$(adb shell wm size | tr -d '\r' | awk '{print $NF}')
+density=$(adb shell wm density | tr -d '\r' | awk '{print $NF}')
+echo "NOTE screen $size at density $density; summary $summary_box; Rewrite button $rewrite_box" >> "$SUMMARY"
+if [ -n "$summary_box" ]; then
+  h=$(echo "$summary_box" | python3 -c "import re,sys; v=list(map(int,re.findall(r'\d+',sys.stdin.read()))); print(v[3]-v[1])")
+  if [ "$h" -le $(( density * 80 / 160 )) ]; then pass "Bottom bar summary fits on one line (${h}px)"; else fail "Bottom bar summary is ${h}px tall"; fi
+fi
 
 if tap "suggestions?: "; then
   sleep 1

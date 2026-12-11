@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.writiq.R
 import app.writiq.engine.Category
@@ -196,23 +197,28 @@ fun CheckSummary(state: EditorState, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
-            state.error != null -> Text("Couldn't check this text", style = MaterialTheme.typography.labelLarge, color = colors.error)
-            !state.checkedOnce -> Text("Getting ready…", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+            state.error != null -> Text("Couldn't check this text", style = MaterialTheme.typography.labelLarge, color = colors.error, maxLines = 1, softWrap = false)
+            !state.checkedOnce -> Text("Getting ready…", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
             issues.isEmpty() -> {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Ok, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Looks good", style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+                Text("Looks good", style = MaterialTheme.typography.labelLarge, color = colors.onSurface, maxLines = 1, softWrap = false)
             }
             else -> {
-                Category.entries.forEach { c ->
-                    counts[c]?.let { n ->
-                        Box(Modifier.size(9.dp).background(Pencils.color(c, dark), CircleShape))
-                        Spacer(Modifier.width(4.dp))
-                        Text("$n", style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
-                        Spacer(Modifier.width(10.dp))
-                    }
+                // One dot per kind of advice present; the spoken description carries the breakdown.
+                Category.entries.filter { it in counts }.forEach { c ->
+                    Box(Modifier.size(9.dp).background(Pencils.color(c, dark), CircleShape))
+                    Spacer(Modifier.width(4.dp))
                 }
-                Text(if (issues.size == 1) "suggestion" else "suggestions", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    "${issues.size} ${if (issues.size == 1) "suggestion" else "suggestions"}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

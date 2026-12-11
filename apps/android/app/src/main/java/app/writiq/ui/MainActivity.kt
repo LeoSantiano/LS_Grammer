@@ -245,8 +245,7 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
             editor.active?.let { IssueCard(editor, it, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp)) }
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                CheckSummary(editor, Modifier.weight(1f, fill = false))
-                Spacer(Modifier.weight(1f))
+                CheckSummary(editor, Modifier.weight(1f))
                 if (editor.undo != null) {
                     IconButton(onClick = { editor.undoLast() }) {
                         Icon(painterResource(R.drawable.ic_undo), contentDescription = "Undo ${editor.undoLabel.lowercase()}")

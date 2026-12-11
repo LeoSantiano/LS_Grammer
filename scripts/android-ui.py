@@ -38,6 +38,14 @@ def main():
                     print(x, y, value.replace("\n", " "))
                     return 0
         return 1
+    if cmd == "bounds":
+        pattern = re.compile(sys.argv[3])
+        for node in nodes(path):
+            for value in labels(node):
+                if pattern.search(value):
+                    print(node.get("bounds", ""))
+                    return 0
+        return 1
     if cmd == "texts":
         for node in nodes(path):
             for value in labels(node):
