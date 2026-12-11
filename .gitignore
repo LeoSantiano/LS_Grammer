@@ -26,3 +26,5 @@ apps/android/local.properties
 *.keystore
 *.apk
 *.aab
+
+__pycache__/
