@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "notes": "Local AI models Writiq can download. Each file is fetched from the pinned repository revision on Hugging Face and verified against the SHA-256 that Hugging Face records for that revision (or the pinned sha256 below, when present) before it is used.",
+  "models": [
+    {
+      "id": "qwen3.5-2b",
+      "name": "Qwen3.5 2B",
+      "summary": "Best balance for most computers. Rewrites, tone changes and translation in about 200 languages.",
+      "family": "Qwen3.5",
+      "parameters": "2 billion",
+      "sizeBytes": 1280000000,
+      "minRamGb": 6,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF",
+      "chatFormat": "chatmlNoThink",
+      "recommended": true,
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "fileSuffix": "Q4_K_M.gguf"
+    },
+    {
+      "id": "qwen3.5-0.8b",
+      "name": "Qwen3.5 0.8B",
+      "summary": "Small and quick, for older laptops and 4 GB of memory. Good for fixes and short rewrites.",
+      "family": "Qwen3.5",
+      "parameters": "0.8 billion",
+      "sizeBytes": 560000000,
+      "minRamGb": 4,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF",
+      "chatFormat": "chatmlNoThink",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "revision": "main",
+      "fileSuffix": "Q4_K_M.gguf"
+    },
+    {
+      "id": "qwen3.5-4b",
+      "name": "Qwen3.5 4B",
+      "summary": "Highest quality, for computers with 12 GB of memory or more. Slower on older processors.",
+      "family": "Qwen3.5",
+      "parameters": "4 billion",
+      "sizeBytes": 2740000000,
+      "minRamGb": 12,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF",
+      "chatFormat": "chatmlNoThink",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "revision": "main",
+      "fileSuffix": "Q4_K_M.gguf"
+    }
+  ]
+}

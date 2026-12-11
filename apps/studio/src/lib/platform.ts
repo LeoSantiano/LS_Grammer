@@ -48,3 +48,14 @@ export async function openTextFile(): Promise<{ name: string; text: string } | n
 export async function copyText(text: string) {
   await navigator.clipboard.writeText(text);
 }
+
+/** In the desktop app, open web links in the writer's browser instead of inside Writiq. */
+export function routeExternalLinks() {
+  if (!isTauri) return;
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || !/^https:\/\//.test(a.href)) return;
+    e.preventDefault();
+    tauriInvoke('open_external', { url: a.href }).catch(() => {});
+  });
+}

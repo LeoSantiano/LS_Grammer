@@ -1,0 +1,22 @@
+[package]
+name = "writiq-ai"
+description = "Writiq's optional on-device language model: catalogue, verified downloads and llama.cpp inference"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["llama"]
+# Inference through llama.cpp. Off for builds that only need the catalogue and downloader.
+llama = ["dep:llama-cpp-2"]
+# Android links llama.cpp against the shared C++ runtime that the app ships.
+android = ["llama", "llama-cpp-2/android-shared-stdcxx"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.10"
+hex = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "http2"] }
+tokio = { version = "1", default-features = false, features = ["fs", "io-util", "rt"] }
+llama-cpp-2 = { version = "=0.1.161", default-features = false, optional = true }

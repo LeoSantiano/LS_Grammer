@@ -48,7 +48,7 @@
     <ul class="models">
       {#each status.models as m (m.id)}
         {@const p = progress[m.id]}
-        {@const tooBig = status.ramGb !== undefined && m.minRamGb > status.ramGb}
+        {@const tooBig = status.ramGb != null && m.minRamGb > status.ramGb + 0.5}
         <li class:active={status.active === m.id}>
           <div class="info">
             <p class="name">{m.name} {#if m.recommended && !tooBig}<span class="chip">Recommended</span>{/if}</p>

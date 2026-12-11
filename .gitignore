@@ -10,7 +10,6 @@ dist/
 /apps/android/app/src/main/jniLibs/
 /apps/desktop/src-tauri/gen/
 /apps/extension/.output/
-/models/
 *.gguf
 .env
 test-results/

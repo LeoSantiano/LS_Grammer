@@ -1,0 +1,40 @@
+[package]
+name = "writiq-desktop"
+description = "Writiq for Windows: private, on-device writing help in every app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+default-run = "writiq-desktop"
+
+[lib]
+name = "writiq_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+default = ["llama"]
+# Local AI through llama.cpp. Building without it keeps checking, the quick panel and everything else.
+llama = ["writiq-ai/llama"]
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+writiq-ai = { path = "../../../crates/writiq-ai", default-features = false }
+arboard = { version = "3", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_DataExchange",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }

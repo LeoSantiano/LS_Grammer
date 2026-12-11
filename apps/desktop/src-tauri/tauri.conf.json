@@ -1,0 +1,83 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Writiq",
+  "version": "0.1.0",
+  "identifier": "app.writiq.desktop",
+  "build": {
+    "frontendDist": "../../studio/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "pnpm --filter @writiq/studio dev",
+    "beforeBuildCommand": "pnpm --filter @writiq/studio build"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Writiq",
+        "url": "index.html",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 420,
+        "minHeight": 480,
+        "center": true,
+        "visible": true
+      },
+      {
+        "label": "quick",
+        "title": "Writiq quick fix",
+        "url": "quick.html",
+        "width": 520,
+        "height": 560,
+        "minWidth": 380,
+        "minHeight": 360,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": true,
+        "visible": false,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "worker-src": "'self' blob:",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' data: blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "category": "Productivity",
+    "shortDescription": "Private writing help that runs on your device",
+    "longDescription": "Writiq checks spelling, grammar, clarity and tone as you write, explains every suggestion, and can rewrite with an optional local AI model. Everything runs on your computer: no account, no subscription, nothing uploaded.",
+    "publisher": "Writiq",
+    "copyright": "Writiq contributors. Licensed under Apache-2.0.",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/LeoSantiano/LS_Grammer",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

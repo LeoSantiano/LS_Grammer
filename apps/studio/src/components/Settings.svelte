@@ -40,13 +40,24 @@
   function enableRule(id: string) { settings.engine.disabledRules = settings.engine.disabledRules.filter((x) => x !== id); save(); }
   const ruleTitle = (id: string) => rules.find((r) => r.id === id)?.title ?? id;
 
+  let desktopError = $state('');
   async function setLaunch(on: boolean) {
-    settings.launchAtLogin = on; save();
-    if (isTauri) await tauriInvoke('set_launch_at_login', { enabled: on });
+    desktopError = '';
+    try {
+      if (isTauri) await tauriInvoke('set_launch_at_login', { enabled: on });
+      settings.launchAtLogin = on; save();
+    } catch (e) {
+      desktopError = `Couldn't change starting with Windows: ${e}`;
+    }
   }
   async function setHotkey(h: string) {
-    settings.hotkey = h; save();
-    if (isTauri) await tauriInvoke('set_hotkey', { shortcut: h });
+    desktopError = '';
+    try {
+      if (isTauri) await tauriInvoke('set_hotkey', { shortcut: h });
+      settings.hotkey = h; save();
+    } catch (e) {
+      desktopError = String(e);
+    }
   }
   function exportData() {
     const blob = new Blob([JSON.stringify({ settings, drafts: JSON.parse(localStorage.getItem('writiq.drafts.v1') ?? '[]') }, null, 2)], { type: 'application/json' });
@@ -175,6 +186,7 @@
             <span class="sw" aria-hidden="true"></span><span><b>Start with Windows</b></span>
           </label>
         </div>
+        {#if desktopError}<p class="error" role="alert">{desktopError}</p>{/if}
       </section>
     {/if}
 
@@ -236,4 +248,5 @@
   .danger { color: var(--c-correctness); }
   .about { color: var(--ink-3); font-size: 0.85rem; margin: 1rem 0 0; }
   @media (max-width: 600px) { .cards.two, .cards.three { grid-template-columns: 1fr; } }
+  .error { color: var(--c-correctness); font-weight: 600; margin: 0.5rem 0 0; }
 </style>

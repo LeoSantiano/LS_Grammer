@@ -10,7 +10,7 @@
   import { createEditor, showIssues, issueField, setEditorText } from './lib/editor';
   import { ai, type AiStatus } from './lib/ai';
   import { runTask, type RewriteResult } from './lib/rewrite';
-  import { copyText, saveTextFile, isTauri } from './lib/platform';
+  import { copyText, saveTextFile, isTauri, tauriInvoke } from './lib/platform';
   import { SAMPLE } from './lib/sample';
   import Logo from './components/Logo.svelte';
   import Icon from './components/Icon.svelte';
@@ -312,6 +312,10 @@
     });
     engine.rules().then((r) => (rules = r));
     refreshAi();
+    // The desktop app registers its default shortcut; switch to the writer's choice if different.
+    if (isTauri && settings.hotkey !== 'Ctrl+Alt+W') {
+      tauriInvoke('set_hotkey', { shortcut: settings.hotkey }).catch(() => {});
+    }
     if (onboarded) mountEditor(ensureDraft().text);
     document.fonts?.ready.then(() => layoutTick++);
   });

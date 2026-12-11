@@ -17,7 +17,7 @@
   import ReviewPanel from './components/ReviewPanel.svelte';
   import Menu from './components/Menu.svelte';
 
-  type Incoming = { text: string; app: string | null; captured: boolean };
+  type Incoming = { text: string; app: string | null; captured: boolean; pasteBack: boolean };
 
   const engine = getEngine($state.snapshot(settings.engine));
   let host: HTMLElement | undefined = $state();
@@ -167,7 +167,7 @@
     if (view) {
       setEditorText(view, incoming.text);
       view.dispatch({ selection: { anchor: incoming.text.length } });
-      view.focus();
+      requestAnimationFrame(() => view?.focus());
     }
     schedule(0);
   }
@@ -214,6 +214,7 @@
       tauriInvoke<Incoming | null>('quick_pending').then((p) => p && receive(p));
       // Settings may have changed in the main window since this panel was created.
       const onFocus = () => {
+        view?.focus();
         engine.setConfig($state.snapshot(settings.engine));
         ai.status().then((s) => (aiStatus = s));
       };
@@ -238,7 +239,7 @@
     {/if}
   </header>
 
-  {#if source && !source.captured}
+  {#if source?.pasteBack && !source.captured}
     <p class="hint">No text was selected, so Writiq will insert what you write here at your cursor.</p>
   {/if}
 
@@ -282,7 +283,7 @@
       </Menu>
     {/if}
     <span class="spacer"></span>
-    {#if isTauri}
+    {#if isTauri && source?.pasteBack}
       <button class="btn btn-ghost" onclick={copyOut} title="Copy the text">Copy</button>
       <button class="btn btn-primary" onclick={commit} title="Put the text back into the app (Ctrl+Enter)">
         {source?.captured === false ? 'Insert' : 'Replace'} <kbd>Ctrl+Enter</kbd>
