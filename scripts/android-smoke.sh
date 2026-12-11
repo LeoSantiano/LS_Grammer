@@ -17,10 +17,26 @@ dump() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
 }
+# CI emulators often show "System UI / Pixel Launcher isn't responding" while they settle. That
+# dialog belongs to the emulator, not to Writiq; answer "Wait" so the test can see the app.
+dismiss_system_dialogs() {
+  local w
+  if python3 "$UI" "$OUT/ui.xml" find "n.t responding" > /dev/null; then
+    if w=$(python3 "$UI" "$OUT/ui.xml" find "^Wait$"); then
+      # shellcheck disable=SC2086
+      set -- $w
+      adb shell input tap "$1" "$2"
+      echo "NOTE dismissed an emulator 'not responding' dialog" >> "$SUMMARY"
+      sleep 1
+      dump
+    fi
+  fi
+}
 # wait_for <regex> <seconds>: prints "x y label" once a node matches.
 wait_for() {
   for _ in $(seq 1 "$2"); do
     dump
+    dismiss_system_dialogs
     if python3 "$UI" "$OUT/ui.xml" find "$1"; then return 0; fi
     sleep 1
   done
@@ -36,6 +52,12 @@ tap() {
 label() { echo "$1" | cut -d' ' -f3-; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 screen_text() { dump; python3 "$UI" "$OUT/ui.xml" texts > "$OUT/$1.txt"; }
+
+# Let the freshly booted emulator settle before measuring anything.
+adb shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 || true
+sleep 20
+adb shell input keyevent KEYCODE_HOME
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 && pass "Installed the APK" || { fail "Install: $(tail -1 "$OUT/install.txt")"; exit 1; }
 adb logcat -c

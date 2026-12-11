@@ -52,7 +52,7 @@ fun Onboarding(onDone: (variety: String) -> Unit) {
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 26.dp),
         ) {
-            Mark(52.dp)
+            Mark(56.dp, container = Color(0xFF3F47B5))
             Spacer(Modifier.height(18.dp))
             Text("Writiq", style = Heading.copy(fontSize = 40.sp), color = Color.White)
             Text("Better writing. Without limits.", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.86f))

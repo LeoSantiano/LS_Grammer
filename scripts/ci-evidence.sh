@@ -18,9 +18,14 @@ case "$1" in
     name="$2"
     png="$3"
     [ -f "$png" ] || exit 0
-    command -v convert > /dev/null || sudo apt-get install -y -qq imagemagick > /dev/null
-    convert "$png" -resize 300x -strip -quality 45 "/tmp/$name.jpg"
-    b64=$(base64 -w0 "/tmp/$name.jpg")
+    if [ "${png##*.}" = "jpg" ]; then
+      jpg="$png"
+    else
+      command -v convert > /dev/null || sudo apt-get install -y -qq imagemagick > /dev/null
+      jpg="${RUNNER_TEMP:-/tmp}/$name.jpg"
+      convert "$png" -resize 300x -strip -quality 45 "$jpg"
+    fi
+    b64=$(base64 -w0 "$jpg")
     n=$(( (${#b64} + 3499) / 3500 ))
     [ "$n" -le 10 ] || { echo "::warning title=shot:$name::Screenshot too large to report ($n parts)."; exit 0; }
     for k in $(seq 0 $((n - 1))); do

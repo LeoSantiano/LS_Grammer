@@ -227,3 +227,36 @@ jobs:
           name: writiq-android-emulator-evidence
           path: evidence
           retention-days: 14
+
+  windows-device:
+    name: Windows app on a Windows runner
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: writiq-windows-x64
+          path: installer
+      - name: Install Writiq and fix text in Notepad with Ctrl+Alt+W
+        shell: pwsh
+        run: ./scripts/windows-smoke.ps1 -Installers installer -Out evidence-win
+      - name: Report what happened on Windows
+        if: ${{ always() }}
+        shell: bash
+        run: scripts/ci-evidence.sh summary evidence-win/summary.txt
+      - name: Screenshot, quick-fix panel
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.screenshots }}
+        shell: bash
+        run: scripts/ci-evidence.sh image win-quick evidence-win/2-quick.jpg
+      - name: Screenshot, main window
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.screenshots }}
+        shell: bash
+        run: scripts/ci-evidence.sh image win-main evidence-win/1-main.jpg
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: writiq-windows-evidence
+          path: evidence-win
+          retention-days: 14

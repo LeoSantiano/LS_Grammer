@@ -45,9 +45,9 @@ val Heading = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.S
 
 /** The Writiq mark: a W whose last stroke becomes a marigold tick, on indigo. */
 @Composable
-fun Mark(size: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).background(Indigo, RoundedCornerShape(size * 0.28f))) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
+fun Mark(size: Dp, modifier: Modifier = Modifier, container: Color = Indigo) {
+    Box(modifier.size(size).background(container, RoundedCornerShape(size * 0.28f))) {
+        Image(painterResource(R.drawable.ic_mark), contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 }
 
