@@ -140,7 +140,8 @@ fn youre_your(ctx: &Ctx, content: &[usize], out: &mut Vec<Hit>) {
             rule: &YOURE_YOUR,
             start: t.start,
             end: t.end,
-            message: format!("Use \u{201c}your\u{201d} before \u{201c}{}\u{201d}: it belongs to the reader.", next.text),
+            message: "Use \u{201c}your\u{201d} for something that belongs to the reader. \u{201c}You\u{2019}re\u{201d} means \u{201c}you are\u{201d}."
+                .to_string(),
             replacements: vec![match_case("your", &t.text)],
         });
     }

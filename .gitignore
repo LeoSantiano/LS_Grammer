@@ -14,3 +14,4 @@ dist/
 .env
 test-results/
 playwright-report/
+writiq-extension-*.zip
