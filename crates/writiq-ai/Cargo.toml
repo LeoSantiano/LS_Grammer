@@ -9,8 +9,8 @@ license.workspace = true
 default = ["llama"]
 # Inference through llama.cpp. Off for builds that only need the catalogue and downloader.
 llama = ["dep:llama-cpp-2"]
-# Android links llama.cpp against the shared C++ runtime that the app ships.
-android = ["llama", "llama-cpp-2/android-shared-stdcxx"]
+# Android links the C++ runtime statically into Writiq's single native library.
+android = ["llama", "llama-cpp-2/android-static-stdcxx"]
 
 [dependencies]
 serde = { workspace = true }

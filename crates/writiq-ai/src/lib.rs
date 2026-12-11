@@ -18,7 +18,7 @@ pub use catalog::ModelEntry;
 
 /// Total physical memory in gigabytes, when the platform reports it.
 pub fn total_ram_gb() -> Option<f64> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     {
         let info = std::fs::read_to_string("/proc/meminfo").ok()?;
         let kb: f64 = info.lines().find(|l| l.starts_with("MemTotal:"))?.split_whitespace().nth(1)?.parse().ok()?;

@@ -60,6 +60,14 @@ pub fn cpu_supported() -> Result<(), String> {
             return Err("Local AI needs a processor with AVX2 (most PCs from 2015 onwards). Checking still works fully.".into());
         }
     }
+    // Android builds use Arm's dot-product instructions, which make quantised models several
+    // times faster. Phones without them (mostly before 2019) keep full checking, without AI.
+    #[cfg(all(target_arch = "aarch64", target_os = "android"))]
+    {
+        if !std::arch::is_aarch64_feature_detected!("dotprod") {
+            return Err("Local AI needs a newer phone processor (ARMv8.2 or later, most phones from 2019 onwards). Checking still works fully.".into());
+        }
+    }
     Ok(())
 }
 

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "apps/desktop/src-tauri",
     "crates/writiq-ai",
+    "crates/writiq-android",
     "crates/writiq-engine",
     "crates/writiq-cli",
     "crates/writiq-wasm",

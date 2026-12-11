@@ -11,6 +11,7 @@
 //! * [`factlock::compare`] — verifies that an AI rewrite kept the facts.
 //! * [`diff::diff_words`] — turns a rewrite into changes the writer accepts one by one.
 
+pub mod api;
 pub mod diff;
 mod engine;
 pub mod factlock;

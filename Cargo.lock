@@ -8463,6 +8463,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "writiq-android"
+version = "0.1.0"
+dependencies = [
+ "jni",
+ "serde",
+ "serde_json",
+ "tokio",
+ "writiq-ai",
+ "writiq-engine",
+]
+
+[[package]]
 name = "writiq-cli"
 version = "0.1.0"
 dependencies = [
