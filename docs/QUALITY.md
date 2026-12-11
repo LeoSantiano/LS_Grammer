@@ -103,3 +103,16 @@ end to end in the browser with a stand-in model.
 
 All run in CI on every push, with the engine tests, the Windows installer build and the Android
 APK build.
+
+## On the target platforms
+
+Two CI jobs use the built apps the way a person would and report what happened as annotations
+on the run (with screenshots when the workflow is started by hand with *screenshots* on):
+
+- **Windows** (`scripts/windows-smoke.ps1`): installs from the CI installer, starts the app, uses
+  Ctrl+Alt+W on text in Notepad, applies fixes from the keyboard, pastes back, and checks both the
+  corrected text in Notepad and that the clipboard was restored.
+- **Android** (`scripts/android-smoke.sh`): installs the APK on an Android 14 emulator, goes
+  through the welcome screen, checks the sample letter, opens a suggestion, uses Fix all, runs
+  *Fix with Writiq* on selected text, checks the bottom bar layout, and confirms the spell checker
+  is registered and nothing crashed.
