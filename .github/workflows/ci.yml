@@ -10,6 +10,10 @@ on:
         description: Report Android emulator screenshots as annotations
         type: boolean
         default: false
+      draft_release:
+        description: After every test passes, put the setup files in a draft release (visible only to maintainers)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -260,3 +264,48 @@ jobs:
           name: writiq-windows-evidence
           path: evidence-win
           retention-days: 14
+
+  draft-release:
+    name: Draft release with the setup files
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release }}
+    needs: [engine, web, windows, android, android-device, windows-device]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: writiq-*
+      - name: Replace any earlier draft for this version and attach the setup files
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          tag="v${version}"
+          mapfile -t files < <(find dist/writiq-windows-x64 dist/writiq-android dist/writiq-extension -type f \( -name '*-setup.exe' -o -name '*.msi' -o -name '*.apk' -o -name 'writiq-extension-*.zip' \) | sort)
+          if [ "${#files[@]}" -lt 4 ]; then
+            echo "::error title=Missing setup files::Expected the Windows .exe and .msi, the Android .apk and the extension .zip; found ${#files[@]}."
+            exit 1
+          fi
+          for id in $(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"${tag}\") | .id"); do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
+          done
+          {
+            echo "Writiq ${version} preview, built from ${GITHUB_SHA::7}. Everything runs on your device; no account is needed."
+            echo
+            echo "- Windows 10 and 11 (64-bit): \`Writiq_${version}_x64-setup.exe\`. The \`.msi\` is for managed installs."
+            echo "- Android 8.0 and later: \`writiq-android-${version}.apk\`."
+            echo "- Chrome and Edge extension: unzip \`writiq-extension-${version}.zip\`, turn on developer mode on the extensions page, and choose Load unpacked."
+            echo
+            echo "These builds are not yet signed with a publisher certificate. Windows SmartScreen will warn before installing, and Android asks you to allow installs from the source you downloaded from."
+            echo
+            echo "What was tested, and how, is in [docs/STATUS.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/STATUS.md)."
+          } > notes.md
+          gh release create "${tag}" "${files[@]}" --draft --prerelease --target "${GITHUB_SHA}" \
+            --title "Writiq ${version} (preview)" --notes-file notes.md
+          for f in "${files[@]}"; do
+            echo "::notice title=Attached::$(basename "$f") ($(stat -c %s "$f") bytes, sha256 $(sha256sum "$f" | cut -c1-64))"
+          done

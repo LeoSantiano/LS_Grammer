@@ -5,6 +5,15 @@ public releases needs a few things only the product owner can provide: signing k
 accounts. None of them costs anything to prepare, but some stores charge a registration fee, so
 nothing has been published.
 
+## Getting the setup files
+
+Every CI run keeps the Windows installer, the Android APK and the extension zip as run artifacts
+for 30 days. For a longer-lived download page, start the CI workflow by hand ("Run workflow" on
+the Actions tab) with **draft release** ticked. Once every build and device test has passed, it
+replaces any earlier draft for the same version with a new draft release `v<version>` holding
+those files. A draft is visible only to people with write access to the repository; publishing it
+(which also creates the tag) is a separate, deliberate step in the Releases page.
+
 ## Version numbers
 
 Change the version in all of these together:
