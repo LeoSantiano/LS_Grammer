@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  WASM_BINDGEN_VERSION: 0.2.130
+
+jobs:
+  engine:
+    name: Engine and local AI (tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Engine tests (unit + quality corpus)
+        run: cargo test --release -p writiq-engine
+      - name: Local AI tests (catalogue, downloader, store, llama.cpp build)
+        run: cargo test --release -p writiq-ai
+
+  web:
+    name: Writing app (build + end-to-end)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN_VERSION }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm wasm
+      - name: Type check
+        run: pnpm --filter @writiq/studio check
+      - run: pnpm --filter @writiq/studio build
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @writiq/studio exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: pnpm --filter @writiq/studio exec playwright test --trace off
+      - uses: actions/upload-artifact@v4
+        with:
+          name: writiq-web
+          path: apps/studio/dist
+          retention-days: 14
+
+  windows:
+    name: Windows app (installer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN_VERSION }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm wasm
+      - name: Build installers (NSIS and MSI)
+        working-directory: apps/desktop
+        run: pnpm tauri build --ci
+      - name: Desktop unit tests
+        run: cargo test --release -p writiq-ai
+      - uses: actions/upload-artifact@v4
+        with:
+          name: writiq-windows-x64
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+          retention-days: 30
