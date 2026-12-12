@@ -3,3 +3,5 @@
 packages/design/brand/** binary
 apps/extension/public/brand/** binary
 *.pdf binary
+apps/studio/public/brand/** binary
+apps/studio/public/favicon.svg binary
