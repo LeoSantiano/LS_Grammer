@@ -6,3 +6,5 @@ apps/extension/public/brand/** binary
 apps/studio/public/brand/** binary
 apps/studio/public/favicon.svg binary
 apps/android/app/src/main/res/drawable-nodpi/writiq_* binary
+packages/design/generated/** text eol=lf
+apps/android/app/src/main/java/app/writiq/ui/Tokens.kt text eol=lf
