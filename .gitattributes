@@ -1,0 +1,5 @@
+
+# Approved brand artwork: keep byte-for-byte (no line-ending conversion).
+packages/design/brand/** binary
+apps/extension/public/brand/** binary
+*.pdf binary
