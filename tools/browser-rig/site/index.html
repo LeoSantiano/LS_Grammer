@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Writiq field test</title>
+<style>body{font:15px system-ui;margin:24px;max-width:760px} .f{display:block;width:640px;margin:10px 0 18px;padding:8px;font:15px system-ui} [contenteditable]{border:1px solid #999;min-height:60px}</style></head>
+<body>
+<h3>Writiq field test</h3>
+<label>textarea<textarea id="ta" class="f" rows="3"></textarea></label>
+<label>input text<input id="in" class="f" type="text"></label>
+<label>input search<input id="se" class="f" type="search"></label>
+<label>input email (must be ignored)<input id="em" class="f" type="email"></label>
+<label>input password (must be ignored)<input id="pw" class="f" type="password"></label>
+<label>contenteditable<div id="ce" class="f" contenteditable="true"></div></label>
+<label>iframe editor<iframe id="fr" class="f" style="height:90px" srcdoc="<body style='margin:0'><div id='ce' contenteditable='true' style='min-height:70px;font:15px system-ui;padding:6px'></div></body>"></iframe></label>
+<label>shadow DOM editor<div id="host" class="f"></div></label>
+<script>
+const s = document.getElementById('host').attachShadow({ mode: 'open' });
+s.innerHTML = '<textarea id="sta" rows="2" style="width:620px;font:15px system-ui"></textarea>';
+</script>
+</body></html>

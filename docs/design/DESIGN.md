@@ -17,14 +17,15 @@ refuses to write anything if one fails. `--check` only verifies (for CI).
 
 `packages/design/brand/` holds the approved files exactly as supplied (stored as binary in git, so
 no line-ending conversion touches them): master, wordmark and symbol in colour, flat, mono and
-reverse; SVG, PDF and PNG; app icons 16–512 px; the brand sheet.
+reverse; SVG, PDF and PNG; app icons 16–512 px; the brand sheet. All 33 files are
+  checked byte-for-byte against the originals supplied.
 
 Rules applied everywhere:
 
 - Use the files; never redraw, recolour, stretch or re-letter them. Raster sizes are made only
   by proportional downscaling or by centring the unmodified art on a plain canvas (launcher and
-  maskable icons). Scripts: `tests/render-icons.mjs`, `tests/render-scaled.mjs` in the
-  verification rig.
+  maskable icons). Scripts: `tools/browser-rig/render-icons.mjs` and
+  `tools/browser-rig/render-scaled.mjs`.
 - Colour variant on light surfaces, reverse variant on dark ones (Studio's `Logo.svelte`, the
   extension popup's `<picture>`, Android's `Mark`/`Wordmark`).
 - The symbol never sits on a coloured tile; Android's onboarding header uses brand graphite with
@@ -86,5 +87,5 @@ logo), no glass effects.
 
 ## Screens
 
-Captured from the real builds by the verification rig (`tests/shots.mjs`,
-`tests/studio-shots.mjs`): [`screens/`](screens/).
+Captured from the real builds by the browser test rig (`tools/browser-rig/shots.mjs`,
+`tools/browser-rig/studio-shots.mjs`): [`screens/`](screens/).

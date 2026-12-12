@@ -35,7 +35,7 @@ extension on the test sentence).
 
 ## How it was verified
 
-The browser test rig uses Chrome DevTools Protocol `Extensions.loadUnpacked`, the code path of the
+The browser test rig ([tools/browser-rig](../tools/browser-rig)) uses Chrome DevTools Protocol `Extensions.loadUnpacked`, the code path of the
 *Load unpacked* button. Branded Chrome ignores `--load-extension`. It types
 `i has went to teh store and recieve two apple ,it dont work.` into each field and counts the
 underlines drawn.
