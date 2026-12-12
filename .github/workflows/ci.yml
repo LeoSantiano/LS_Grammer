@@ -303,7 +303,7 @@ jobs:
             echo
             echo "- Windows 10 and 11 (64-bit): \`Writiq_${version}_x64-setup.exe\`. The \`.msi\` is for managed installs."
             echo "- Android 8.0 and later: \`writiq-android-${version}.apk\`."
-            echo "- Chrome and Edge extension: unzip \`writiq-extension-${version}.zip\`, turn on developer mode on the extensions page, and choose Load unpacked."
+            echo "- Chrome and Edge extension: unzip \`writiq-extension-${version}.zip\`, turn on developer mode on the extensions page, choose Load unpacked and pick the folder that contains manifest.json (not the folder above it)."
             echo
             echo "These builds are not yet signed with a publisher certificate. Windows SmartScreen will warn before installing, and Android asks you to allow installs from the source you downloaded from."
             echo

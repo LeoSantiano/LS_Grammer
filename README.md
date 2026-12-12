@@ -49,8 +49,11 @@ the **CI** workflow under the repository's *Actions* tab and download:
 
 - `writiq-windows-x64`: the Windows installer (`.exe`, per-user, no administrator rights) and an MSI.
 - `writiq-android`: the APK.
-- `writiq-extension`: the extension package (`.zip`). Unzip it and use *Load unpacked* in
-  `chrome://extensions` or `edge://extensions` with Developer mode on.
+- `writiq-extension`: the extension package. The download is a zip that contains
+  `writiq-extension-<version>.zip`: unzip that inner file too, then in `chrome://extensions` or
+  `edge://extensions` turn on Developer mode, choose *Load unpacked* and pick the folder that
+  contains `manifest.json`. Picking the folder above it gives "Manifest file is missing or
+  unreadable".
 - `writiq-web`: the web app, a static site you can host anywhere.
 
 These are **test builds**. The Windows installer is not yet code-signed, so SmartScreen will warn
