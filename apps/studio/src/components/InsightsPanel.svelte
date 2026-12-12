@@ -54,7 +54,7 @@
   .big span { color: var(--ink-3); font-size: 0.85rem; }
   h3 { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
   .meter { height: 8px; border-radius: 99px; background: var(--rule); overflow: hidden; }
-  .meter span { display: block; height: 100%; background: linear-gradient(90deg, var(--c-correctness), var(--marigold) 45%, var(--c-clarity) 70%); }
+  .meter span { display: block; height: 100%; background: var(--brand); }
   .line { margin: 0.35rem 0; color: var(--ink-2); font-size: 0.92rem; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; margin: 0.4rem 0 0; font-size: 0.92rem; }
   dt { color: var(--ink-3); }

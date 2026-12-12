@@ -128,6 +128,86 @@ else
   fail "Spell checker service is not registered"
 fi
 
+# ---- The Writiq keyboard: turn it on, then type with it by tapping its keys ------------------
+IME="app.writiq/.keyboard.KeyboardService"
+adb shell ime enable "$IME" > "$OUT/ime.txt" 2>&1
+adb shell ime set "$IME" >> "$OUT/ime.txt" 2>&1
+if [ "$(adb shell settings get secure default_input_method | tr -d '\r')" = "$IME" ]; then
+  pass "Writiq keyboard can be enabled and chosen as the keyboard"
+else
+  fail "Could not choose the Writiq keyboard: $(tail -1 "$OUT/ime.txt")"
+fi
+# Android's shell `uiautomator dump` cannot see an input method's window, so the keyboard reports
+# its key positions to the log when log.tag.WritiqKeys is DEBUG (off on normal phones).
+adb shell setprop log.tag.WritiqKeys DEBUG
+keylog() { adb logcat -d -s WritiqKeys:D -v raw > "$OUT/keys.txt" 2>/dev/null; }
+# key_wait <regex> [seconds]: prints "x y label" once the keyboard shows a matching key or slot.
+key_wait() {
+  local end=$(( $(date +%s) + ${2:-5} ))
+  while [ "$(date +%s)" -le "$end" ]; do
+    keylog
+    python3 "$UI" "$OUT/keys.txt" keyfind "$1" && return 0
+    sleep 0.4
+  done
+  return 1
+}
+key() {
+  local r
+  r=$(key_wait "(?i)^$1\$" 5) || { fail "Keyboard key '$1' not found"; return 1; }
+  # shellcheck disable=SC2086
+  set -- $r
+  adb shell input tap "$1" "$2"
+  sleep 0.35
+}
+type_keys() { local w="$1" i; for ((i = 0; i < ${#w}; i++)); do key "${w:$i:1}" || return 1; done; }
+editor_text() { dump; python3 "$UI" "$OUT/ui.xml" texts | tr '\n' ' '; }
+
+adb shell am start -W -n app.writiq/.ui.MainActivity > /dev/null 2>&1
+sleep 2
+adb logcat -c
+# Tap into the letter so the keyboard opens, then put the caret at the end.
+if r=$(wait_for "Dear|Thank|Hi |Hello" 15); then
+  # shellcheck disable=SC2086
+  set -- $r
+  adb shell input tap "$1" "$2"
+fi
+sleep 1
+adb shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_MOVE_END > /dev/null 2>&1 || adb shell input keyevent KEYCODE_MOVE_END
+if key_wait "^Writiq tools$" 15 > /dev/null; then
+  pass "Writiq keyboard opens in a text field"
+else
+  fail "Writiq keyboard did not open ($(adb shell dumpsys input_method | grep -oE 'mInputShown=[a-z]+' | head -1))"
+fi
+shot 7-keyboard
+
+key "Space"
+if type_keys "tha" && r=$(key_wait "(?i)^Suggestion: (thank|thanks|that)" 10); then
+  pass "Keyboard predicts the word being typed: $(label "$r")"
+  # shellcheck disable=SC2086
+  set -- $r
+  adb shell input tap "$1" "$2"
+  sleep 1
+  if editor_text | grep -qiE "(thank|thanks|that) "; then pass "Tapping a prediction inserts the word"; else fail "Prediction was not inserted"; fi
+else
+  fail "No prediction for 'tha'"
+fi
+shot 8-keyboard-predict
+
+if type_keys "teh" && r=$(key_wait "(?i)^Correction: the$" 15); then
+  pass "Keyboard shows the engine's correction: $(label "$r")"
+  shot 9-keyboard-correction
+  key "Space"
+  sleep 1
+  if editor_text | grep -qi "teh"; then fail "Space did not autocorrect 'teh'"; else pass "Space autocorrected 'teh' to 'the'"; fi
+  # Delete straight after an autocorrect puts the typed word back.
+  key "Delete"
+  sleep 1
+  if editor_text | grep -qi "teh"; then pass "Delete right after autocorrect restores the typed word"; else fail "Delete did not undo the autocorrect"; fi
+else
+  fail "No correction shown for 'teh' (strip: $(python3 "$UI" "$OUT/keys.txt" keyfind '^(Suggestion|Correction|Keep)' || echo none))"
+  shot 9-keyboard-correction
+fi
+
 crashes=$(adb logcat -d -b crash)
 if [ -z "$crashes" ]; then
   pass "No crashes"

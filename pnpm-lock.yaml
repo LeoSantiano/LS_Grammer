@@ -16,6 +16,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@writiq/design':
+        specifier: workspace:*
+        version: link:../../packages/design
       '@writiq/engine-wasm':
         specifier: workspace:*
         version: link:../../packages/engine-wasm
@@ -53,6 +56,9 @@ importers:
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
+      '@writiq/design':
+        specifier: workspace:*
+        version: link:../../packages/design
       '@writiq/engine-wasm':
         specifier: workspace:*
         version: link:../../packages/engine-wasm
@@ -75,6 +81,8 @@ importers:
       vite:
         specifier: ^8.4.2
         version: 8.4.2
+
+  packages/design: {}
 
   packages/engine-wasm: {}
 

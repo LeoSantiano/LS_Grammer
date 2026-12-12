@@ -92,24 +92,36 @@ back, restoring the clipboard afterwards. It works in nearly every app, includin
 expose no accessibility tree. Considered and rejected for now: UI Automation overlays (unreliable
 across apps, heavy, and fragile with custom editors). Known limits: apps running as administrator
 cannot receive input from a normal-privilege app (Windows UIPI), and some terminals and editors
-handle copy differently.
+handle copy differently. Because the shortcut swallows its letter, the app in front sees a lone
+Alt press and opens its menu bar, which then eats the synthetic copy and paste; Writiq taps an
+unassigned "menu mask" key (VK 0xE8) while Alt is held to prevent that. Writiq registers itself to
+start with Windows on first run, since the shortcut only works while it runs.
 
-**Android: "Fix with Writiq" in the selection menu, a spell checker service, and a share target,
-rather than a keyboard.** A replacement keyboard is a large product of its own, asks people to
-give up the keyboard they rely on, and sees every keystroke, including passwords. The
-`PROCESS_TEXT` action appears in the selection menu of nearly every app, returns corrected text
-in place when the app allows it, and only ever sees the text the writer selected. The spell
-checker service adds underlines in apps that use Android's text services. An accessibility-service
-overlay was rejected: Google Play restricts that permission to accessibility tools, and it would
-read everything on screen.
+**Android: a Writiq keyboard, alongside "Fix with Writiq", the spell checker and the share
+target.** *Revised in 0.2 at the product owner's request (0.1 chose no keyboard).* Writers asked
+for predictions and corrections as they type, which only a keyboard can offer in every app. The
+original objections still shape the design: the keyboard is optional and the other three
+surfaces keep working with any keyboard; it has no network access of its own; in password,
+email, web-address and PIN fields it shows plain keys only (no suggestions, checking, learning or
+clipboard chip); fields that ask for no personalised learning (incognito tabs) are never learned
+from; learned words stay in private app storage and can be cleared. It is built from plain
+Android views rather than Compose, because an input method has no activity lifecycle and every
+key needs to be a real, labelled view for TalkBack. `PROCESS_TEXT` remains the way to fix
+selected text with any keyboard. An accessibility-service overlay is still rejected: Google Play
+restricts that permission to accessibility tools, and it would read everything on screen.
 
 **Browser extension: WebAssembly engine in the service worker, drawing in a closed-off layer.**
 Underlines are drawn in a shadow-DOM overlay positioned over the field; the page's own DOM is
 not modified until the writer applies a fix, which goes through the browser's own editing
-command so the page's undo history and frameworks stay consistent. Only multi-line fields (text
-areas and editable regions) are checked. Single-line inputs, password and payment fields,
-read-only fields, fields with spell checking turned off, code editors, and anything marked
-`data-writiq="false"` are never read. Chrome and Edge are supported;
+command so the page's undo history and frameworks stay consistent. Text areas, editable regions
+and, since 0.2, single-line text and search inputs are checked (subject lines, comments and
+chat boxes are mostly single-line, and skipping them made the extension look broken). Email,
+password, number, phone, address and payment fields, read-only fields, fields with spell checking
+turned off, code editors, and anything marked `data-writiq="false"` are never read. The script
+runs in every frame (including `srcdoc` and `about:blank` editors) and is added to tabs that were
+already open when the extension is installed or updated. Word predictions appear as grey text at
+the caret (Tab accepts) and never suggest a word the dictionary doesn't know. Chrome and Edge are
+supported;
 Firefox needs a separate build and testing pass (see [Status](STATUS.md)).
 
 **The writing app UI: Svelte 5 and CodeMirror 6.** CodeMirror provides accessible, fast text
@@ -122,12 +134,18 @@ handles and the keyboard behave noticeably worse there.
 
 ## Identity and design
 
-Indigo ink (#2E3592) and marigold (#F2A32C), with the proofreader's coloured pencils for the four
-kinds of advice. The mark is a W whose last stroke becomes a tick. Text is set in Literata, a
-serif designed for long reading on screens; interface text in Atkinson Hyperlegible Next, designed
-for low-vision readers. Suggestions appear as notes in the margin rather than pop-ups over the
-text, so the writing stays readable. The Android app uses the platform serif and sans fonts to
-keep the download small.
+*Replaced in 0.2 by the approved Writiq brand.* The logo, wordmark and colours are supplied by
+the product owner and used exactly as delivered (packages/design/brand, stored byte-for-byte):
+Primary Green #0F6B4B, Accent Green #22C06B, Dark Graphite #1F2933. Everything else is derived in
+one token file (packages/design/tokens.mjs) that generates CSS for the web, desktop and
+extension and Compose colours for Android, and fails the build if a text colour drops below WCAG
+contrast. Direction, "intelligent minimalism": graphite and white chrome, brand green only for
+what Writiq offers, four advice colours (red correctness, blue clarity, violet style, amber
+audience) for what is in the writer's text, each with a distinct underline pattern so colour is
+never the only cue. The dark theme is designed rather than inverted: surfaces lighten as they
+come forward and the brand switches to the accent green. Literata for the writer's text and
+Atkinson Hyperlegible Next for the interface are kept. Research and rationale:
+[design/RESEARCH.md](design/RESEARCH.md) and [design/DESIGN.md](design/DESIGN.md).
 
 ## Deliberately not built (yet)
 
@@ -136,6 +154,6 @@ keep the download small.
 - **"AI detection"** is unreliable and harms non-native writers in particular.
 - **Google Docs** draws text on a canvas, so the extension cannot underline it; a Docs add-on
   would run on Google's servers.
-- **Microsoft Word add-in, macOS, Linux and iOS apps, Firefox, voice input, citations and
-  personal style learning** are sensible next steps but were not started, so that the surfaces
+- **Microsoft Word add-in, macOS, Linux and iOS apps, Firefox, voice input, citations, keyboard
+  languages other than English, swipe typing and next-word prediction** are sensible next steps but were not started, so that the surfaces
   that exist could be finished properly.

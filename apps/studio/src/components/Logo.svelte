@@ -1,24 +1,20 @@
 <script lang="ts">
+  // The approved Writiq artwork, used as supplied (packages/design/brand): the full-colour file on
+  // light surfaces, the reversed file on dark. Never redrawn or recoloured here.
+  // `size` is the rendered height in px; width follows the artwork's own proportions.
   let { size = 28, wordmark = true }: { size?: number; wordmark?: boolean } = $props();
+  const kind = $derived(wordmark ? 'wordmark' : 'symbol');
 </script>
 
-<span class="logo" style:--s="{size}px">
-  <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-    <rect width="32" height="32" rx="9" fill="var(--indigo)" />
-    <path d="M6.5 10.5 L11 22 L15.8 13 L20.4 22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M20.4 22 L26 7.5" fill="none" stroke="var(--marigold)" stroke-width="3" stroke-linecap="round" />
-  </svg>
-  {#if wordmark}<span class="word">writiq</span>{/if}
+<span class="logo" style:--h="{size}px">
+  <img class="on-light" src="./brand/Writiq-{kind}-color.svg" alt="Writiq" />
+  <img class="on-dark" src="./brand/Writiq-{kind}-reverse.svg" alt="Writiq" />
 </span>
 
 <style>
-  .logo { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .word {
-    font-family: var(--font-text);
-    font-weight: 640;
-    font-size: calc(var(--s) * 0.78);
-    letter-spacing: -0.01em;
-    color: var(--ink);
-    line-height: 1;
-  }
+  .logo { display: inline-flex; align-items: center; height: var(--h); }
+  img { height: var(--h); width: auto; display: block; }
+  .on-dark { display: none; }
+  :global([data-theme='dark']) .on-light { display: none; }
+  :global([data-theme='dark']) .on-dark { display: block; }
 </style>

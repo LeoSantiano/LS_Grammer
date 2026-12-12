@@ -1,6 +1,6 @@
 # Status
 
-Where Writiq stands at version 0.1.0: what exists, what has been verified and how, and what is
+Where Writiq stands at version 0.2.0 (redesign branch `claude/writiq-redesign`): what exists, what has been verified and how, and what is
 still open. Terms used below:
 
 - **Built:** the code exists and compiles into the product.
@@ -28,8 +28,9 @@ model, because model files could not be downloaded into the development environm
 | Writiq Studio (web) | Yes | Yes: 6 end-to-end tests in Chromium | Yes, in Chromium on Linux, desktop and phone sizes | No |
 | Windows app: writing app, tray, settings | Yes | Installer built and installed in CI on Windows | The app starts and opens on a Windows runner; settings and tray only by code review | No |
 | Windows app: fix-anywhere shortcut | Yes | Yes: install, shortcut, fixes and paste-back into Notepad on a Windows runner | Yes, on a Windows runner (see below) | No |
-| Browser extension (Chrome, Edge) | Yes | Yes: 3 end-to-end tests with the extension loaded in Chromium | Yes, in Chromium on Linux | No |
+| Browser extension (Chrome, Edge) | Yes | Yes: end-to-end tests with the extension loaded in Chromium (text areas, inputs, rich text, iframes, shadow DOM, predictions, private fields) | Yes, in Chrome 158 and Edge 159 on Windows 11, loaded through *Load unpacked*, in fresh and already-open tabs | No |
 | Android app, Fix with Writiq, spell checker | Yes | Yes: APK built and exercised on an Android 14 emulator in CI | Yes, on the emulator; not yet on a physical phone | No |
+| Writiq keyboard (Android) | Yes | Yes: unit tests for ranking and autocorrect; typed with on an Android 14 emulator in CI | Yes, on the emulator; not yet on a physical phone | No |
 | Local AI: catalogue, verified download, runtime | Yes (Windows, Android 64-bit) | Unit tests; llama.cpp compiled and linked for Windows, Linux and Android | **Not yet with a real model** | No |
 
 ## Verification details
@@ -75,7 +76,9 @@ from the installer CI just built, then does what a person would do
 5. Reads Notepad back: "Thank you for your quick reply. I received the letter." The clipboard
    holds what it held before the shortcut was pressed.
 
-All eight checks passed in CI runs 48772111645 and 48773792471. Screenshots of the main window and
+All eight checks passed in CI runs 48772111645 and 48773792471, and again in 0.2 runs 48959064419
+and 48960211011, where the test now lets go of Alt last: the order that made Windows 11 Notepad
+open its menu and swallow the copy and paste in 0.1.0 (see [Root causes](ROOT-CAUSES.md)). Screenshots of the main window and
 the panel over Notepad are reported with the run when it is started with *screenshots* on.
 
 ## Android on an emulator
@@ -99,6 +102,14 @@ on a narrow screen the suggestion summary wrapped letter by letter and made the 
 tall. That is fixed, and the test now measures the bar so it cannot come back unnoticed; run
 48773792471 passed all 12 checks with the fix.
 
+**Writiq keyboard (0.2).** The same job turns the keyboard on with `ime enable` and `ime set`,
+opens it in the letter and types by tapping its keys: "tha" brings up the prediction *thanks*,
+which inserts the word when tapped; "teh" brings up the engine's correction *the*; space applies
+it; Delete straight afterwards puts "teh" back. All 20 checks passed in run 48960211011. Shell
+`uiautomator dump` cannot see an input method's window, so the keyboard reports its key positions
+to the log when `log.tag.WritiqKeys` is set to DEBUG from adb (never the case on a normal phone;
+labels and positions only).
+
 ## Known limitations
 
 - **Local AI quality and speed are unmeasured.** The flow is complete and tested with a stand-in
@@ -110,8 +121,12 @@ tall. That is fixed, and the test now measures the bar so it cannot come back un
 - **Android spell checker** underlines only in apps that use Android's text services. Gboard and
   some other keyboards use their own checker; *Fix with Writiq* works everywhere text can be
   selected.
-- **Browser extension** checks multi-line fields only, not single-line inputs. Google Docs is not
-  supported (it draws text on a canvas). Firefox is not yet packaged.
+- **Browser extension:** Google Docs is not supported (it draws text on a canvas). Firefox is not
+  yet packaged (no Firefox was available to test a build). Edge's own text prediction can compete
+  with Writiq's for the Tab key; see [Root causes](ROOT-CAUSES.md).
+- **Windows app** has no inline underlines inside other apps; fix-anywhere works on a selection.
+- **Writiq keyboard** is English only, with no swipe typing and no next-word prediction (it
+  completes the word being typed). Tested on an emulator, not yet on a physical phone.
 - **Local AI needs** AVX2 on Windows and a 64-bit ARMv8.2 phone on Android. Other devices keep full
   checking.
 - **Languages:** checking is English only. Rewriting can translate into other languages.
@@ -133,5 +148,6 @@ tall. That is fixed, and the test now measures the bar so it cannot come back un
    model from measured quality and speed.
 2. A private beta with writers who use Indian English and English as a second language, feeding
    the regression corpus with real false alarms and misses.
-3. Firefox packaging, then a Microsoft Word add-in.
-4. Personal style memory (preferred spellings and phrasing learned on the device).
+3. The Writiq keyboard on real phones: typing feel, key sizes, TalkBack, speed on low-end devices.
+4. Firefox packaging, then a Microsoft Word add-in.
+5. An inline layer for Windows (UI Automation) if testing shows demand beyond fix-anywhere.

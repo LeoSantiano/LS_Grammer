@@ -1,7 +1,7 @@
 {
   "name": "@writiq/extension",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "build": "vite build && vite build -c vite.content.config.ts && node scripts/package.mjs",
@@ -9,7 +9,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@writiq/engine-wasm": "workspace:*"
+    "@writiq/engine-wasm": "workspace:*",
+    "@writiq/design": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

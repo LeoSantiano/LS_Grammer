@@ -4,4 +4,6 @@
     <string name="fix_with_writiq">Fix with Writiq</string>
     <string name="spell_checker_label">Writiq (on this device)</string>
     <string name="english">English</string>
+    <string name="keyboard_label">Writiq keyboard</string>
+    <string name="keyboard_subtype">English</string>
 </resources>

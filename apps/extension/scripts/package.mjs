@@ -1,9 +1,10 @@
 // Zips dist/ into a store-ready package: writiq-extension-<version>.zip
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 
-const dist = new URL('../dist/', import.meta.url).pathname;
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const { version } = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'));
 const files = [];
 (function walk(dir) {
@@ -51,6 +52,6 @@ const cenBuf = Buffer.concat(central);
 const end = Buffer.alloc(22);
 end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
 end.writeUInt32LE(cenBuf.length, 12); end.writeUInt32LE(offset, 16);
-const out = new URL(`../writiq-extension-${version}.zip`, import.meta.url).pathname;
+const out = fileURLToPath(new URL(`../writiq-extension-${version}.zip`, import.meta.url));
 writeFileSync(out, Buffer.concat([...parts, cenBuf, end]));
 console.log(`packaged ${files.length} files into ${out}`);

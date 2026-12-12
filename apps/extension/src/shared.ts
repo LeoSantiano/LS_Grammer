@@ -12,6 +12,8 @@ export interface ExtSettings {
   ignored: string[];
   disabledSites: string[];
   enabled: boolean;
+  /** Grey word completions at the caret; Tab accepts. */
+  predict: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtSettings = {
@@ -23,11 +25,12 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   ignored: [],
   disabledSites: [],
   enabled: true,
+  predict: true,
 };
 
 export async function loadSettings(): Promise<ExtSettings> {
   const { settings } = await chrome.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...((settings as Partial<ExtSettings>) ?? {}) };
 }
 
 export async function saveSettings(patch: Partial<ExtSettings>): Promise<ExtSettings> {
@@ -49,4 +52,11 @@ export function engineConfig(s: ExtSettings): EngineConfig {
 
 export type Request =
   | { type: 'check'; text: string }
+  | { type: 'complete'; prefix: string; words: string[] }
   | { type: 'status' };
+
+export interface Status {
+  version: string;
+  /** Milliseconds the engine took to start in this service-worker life. */
+  startMs: number;
+}

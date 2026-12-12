@@ -6,6 +6,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,20 +38,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.writiq.R
 
-val Indigo = Color(0xFF2E3592)
-val Marigold = Color(0xFFF2A32C)
+/** Brand primary green (the darker of the two brand greens). */
+val Indigo = Tokens.BrandGreen
+/** Attention colour for warnings such as the fact lock (amber, the audience advice colour). */
+val Marigold = Tokens.Light.audience
 
 /** The text people write in: a readable serif with generous leading. */
 val EditorText = TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 29.sp)
 
 val Heading = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
 
-/** The Writiq mark: a W whose last stroke becomes a marigold tick, on indigo. */
+/**
+ * The approved Writiq symbol, as supplied (full colour on light, reversed on dark). `size` is
+ * the height; the width follows the artwork's proportions. `container` is kept for callers that
+ * used the old tile; the artwork is never placed on a coloured tile or recoloured.
+ */
 @Composable
-fun Mark(size: Dp, modifier: Modifier = Modifier, container: Color = Indigo) {
-    Box(modifier.size(size).background(container, RoundedCornerShape(size * 0.28f))) {
-        Image(painterResource(R.drawable.ic_mark), contentDescription = null, modifier = Modifier.fillMaxSize())
-    }
+fun Mark(size: Dp, modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") container: Color = Color.Unspecified) {
+    val res = if (isSystemInDarkTheme()) R.drawable.writiq_symbol_reverse else R.drawable.writiq_symbol_color
+    Image(painterResource(res), contentDescription = null, modifier = modifier.height(size).aspectRatio(384f / 248f))
+}
+
+/** The approved Writiq wordmark, as supplied. */
+@Composable
+fun Wordmark(height: Dp, modifier: Modifier = Modifier) {
+    val res = if (isSystemInDarkTheme()) R.drawable.writiq_wordmark_reverse else R.drawable.writiq_wordmark_color
+    Image(painterResource(res), contentDescription = "Writiq", modifier = modifier.height(height).aspectRatio(720f / 247f))
 }
 
 /** A panel that rises from the bottom over a dimmed screen. Tapping outside or Back closes it. */

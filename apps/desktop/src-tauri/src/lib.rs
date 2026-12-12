@@ -57,6 +57,26 @@ fn set_launch_at_login(app: AppHandle, enabled: bool) -> Result<(), String> {
     if enabled { al.enable() } else { al.disable() }.map_err(|e| e.to_string())
 }
 
+/// Whether Writiq is registered to start with Windows (the real state, not a saved preference).
+#[tauri::command]
+fn launch_at_login(app: AppHandle) -> bool {
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+/// Fix-anywhere only works while Writiq is running, so on first run Writiq registers itself to
+/// start (quietly, in the tray) with Windows. This happens once; turning it off in Settings sticks.
+fn apply_default_autostart(app: &tauri::App) {
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let marker = dir.join("autostart-default-applied");
+    if marker.exists() {
+        return;
+    }
+    if app.autolaunch().enable().is_ok() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(&marker, b"1");
+    }
+}
+
 /// Open a web page (licence, model source) in the writer's browser. Only https links.
 #[tauri::command]
 fn open_external(app: AppHandle, url: String) -> Result<(), String> {
@@ -108,6 +128,8 @@ pub fn run() {
                 }
             }
 
+            apply_default_autostart(app);
+
             // Tray icon: Writiq stays available while its window is closed.
             let open = MenuItem::with_id(app, "open", "Open Writiq", true, None::<&str>)?;
             let fix = MenuItem::with_id(app, "quick", "Quick fix", true, None::<&str>)?;
@@ -155,6 +177,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             set_hotkey,
             set_launch_at_login,
+            launch_at_login,
             app_info,
             open_external,
             files::open_text_file,

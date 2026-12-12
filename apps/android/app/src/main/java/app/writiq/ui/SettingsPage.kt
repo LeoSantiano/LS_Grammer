@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings as SystemSettings
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.writiq.keyboard.KeyboardService
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -160,6 +166,9 @@ fun SettingsPage(version: String, onClose: () -> Unit) {
                 SectionTitle("Local AI")
                 LocalAi(s.model)
 
+                SectionTitle("Writiq keyboard")
+                KeyboardSettings()
+
                 SectionTitle("Writiq in other apps")
                 Text("Fix with Writiq", style = MaterialTheme.typography.titleSmall)
                 Hint("Select text in any app, then choose Fix with Writiq from the menu (it may be under ⋮). Corrections go straight back into the app when it allows editing.")
@@ -209,6 +218,67 @@ private fun LocalAi(chosenId: String?) {
     Hint("Models download from Hugging Face and are checked against their published fingerprints before use. Leaving Writiq may pause a download; tap Download again to continue from where it stopped.")
     if (chosenId != null && status.models.none { it.id == chosenId && it.installed }) {
         Hint("The model you chose isn't installed any more.", Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun KeyboardSettings() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(KeyboardService.PREFS, Context.MODE_PRIVATE) }
+    val imm = remember { context.getSystemService(InputMethodManager::class.java) }
+    var enabled by remember { mutableStateOf(false) }
+    var autocorrect by remember { mutableStateOf(prefs.getBoolean(KeyboardService.KEY_AUTOCORRECT, true)) }
+    var haptics by remember { mutableStateOf(prefs.getBoolean(KeyboardService.KEY_HAPTICS, true)) }
+    var learn by remember { mutableStateOf(prefs.getBoolean(KeyboardService.KEY_LEARN, true)) }
+    var cleared by remember { mutableStateOf(false) }
+    // Re-read whether the keyboard is turned on whenever Settings comes back into view.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                enabled = imm?.enabledInputMethodList?.any { it.packageName == context.packageName } == true
+            }
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose { lifecycle.lifecycle.removeObserver(observer) }
+    }
+    Hint("Word predictions, autocorrect and grammar fixes as you type, in every app. Runs on this phone; password, email and PIN fields get plain keys only.")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        if (!enabled) {
+            Button(onClick = { open(context, Intent(SystemSettings.ACTION_INPUT_METHOD_SETTINGS)) }) { Text("Turn on") }
+        } else {
+            Button(onClick = { imm?.showInputMethodPicker() }) { Text("Switch keyboard") }
+        }
+    }
+    if (enabled) Hint("The Writiq keyboard is turned on. Use Switch keyboard, or the keyboard icon while typing, to choose it.", Modifier.padding(top = 4.dp))
+    @Composable
+    fun toggle(title: String, hint: String, value: Boolean, onChange: (Boolean) -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = value, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Hint(hint)
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = value, onCheckedChange = null)
+        }
+    }
+    toggle("Autocorrect", "Space fixes a clear misspelling. Delete right after puts your word back.", autocorrect) {
+        autocorrect = it
+        prefs.edit().putBoolean(KeyboardService.KEY_AUTOCORRECT, it).apply()
+    }
+    toggle("Vibrate on keypress", "Uses your phone's touch feedback setting.", haptics) {
+        haptics = it
+        prefs.edit().putBoolean(KeyboardService.KEY_HAPTICS, it).apply()
+    }
+    toggle("Learn my words", "Remember words you type often, on this phone only. Never in private fields or incognito tabs.", learn) {
+        learn = it
+        prefs.edit().putBoolean(KeyboardService.KEY_LEARN, it).apply()
+    }
+    TextButton(onClick = { KeyboardService.clearLearned(context); cleared = true }) {
+        Text(if (cleared) "Learned words cleared" else "Clear learned words")
     }
 }
 

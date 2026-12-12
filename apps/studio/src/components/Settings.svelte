@@ -41,6 +41,10 @@
   const ruleTitle = (id: string) => rules.find((r) => r.id === id)?.title ?? id;
 
   let desktopError = $state('');
+  // Show whether Writiq really starts with Windows (it turns this on at first run).
+  $effect(() => {
+    if (open && isTauri) tauriInvoke<boolean>('launch_at_login').then((on) => { settings.launchAtLogin = on; }).catch(() => {});
+  });
   async function setLaunch(on: boolean) {
     desktopError = '';
     try {

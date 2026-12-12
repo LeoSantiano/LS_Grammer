@@ -1,0 +1,11 @@
+{
+  "name": "@writiq/design",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Writiq design tokens and the approved brand artwork, shared by every surface.",
+  "exports": {
+    "./tokens.css": "./generated/tokens.css",
+    "./tokens-host.css": "./generated/tokens-host.css",
+    "./brand/*": "./brand/*"
+  }
+}
