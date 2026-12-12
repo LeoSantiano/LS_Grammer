@@ -9,11 +9,13 @@ import android.graphics.drawable.StateListDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -146,9 +148,40 @@ class KeyboardView(context: Context, private val host: KeyboardHost) : LinearLay
         toolbarOpen = open
         slots.visibility = if (open) View.GONE else View.VISIBLE
         strip.findViewWithTag<View>("toolbar").visibility = if (open) View.VISIBLE else View.GONE
+        reportLayout()
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (changed) reportLayout()
+    }
+
+    /**
+     * For automated UI tests only, and off unless turned on from a computer with
+     * `adb shell setprop log.tag.WritiqKeys DEBUG`: log where each key and strip slot is on screen.
+     * Android's shell `uiautomator dump` cannot see an input method's window, so the emulator test
+     * finds keys this way. Logs labels and positions only, never anything typed.
+     */
+    private fun reportLayout() {
+        if (!Log.isLoggable(LOG_TAG, Log.DEBUG)) return
+        postDelayed({
+            val loc = IntArray(2)
+            val out = StringBuilder("layout\n")
+            fun walk(v: View) {
+                if (v.visibility != View.VISIBLE) return
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+                val d = v.contentDescription?.toString()?.takeIf { it.isNotEmpty() } ?: return
+                v.getLocationOnScreen(loc)
+                out.append(loc[0] + v.width / 2).append(' ').append(loc[1] + v.height / 2).append(' ').append(d.replace('\n', ' ')).append('\n')
+            }
+            walk(this)
+            out.append("end")
+            Log.d(LOG_TAG, out.toString())
+        }, 80)
     }
 
     fun showSlots(list: List<Slot>) {
+        reportLayout()
         slots.removeAllViews()
         list.forEachIndexed { i, s ->
             if (i > 0) slots.addView(View(context).apply { setBackgroundColor(cLine) }, LayoutParams(dp(1), dp(20)))
@@ -219,6 +252,7 @@ class KeyboardView(context: Context, private val host: KeyboardHost) : LinearLay
     }
 
     private fun renderKeys() {
+        reportLayout()
         keys.removeAllViews()
         when (layer) {
             Layer.Letters -> {
@@ -354,6 +388,7 @@ class KeyboardView(context: Context, private val host: KeyboardHost) : LinearLay
     private class Space(context: Context) : View(context)
 
     companion object {
+        const val LOG_TAG = "WritiqKeys"
         val EMOJI = listOf(
             "😀", "😂", "🙂", "😊", "😍", "🤔", "😅", "😢",
             "😮", "😎", "🙏", "👍", "👏", "🙌", "💪", "👋",
