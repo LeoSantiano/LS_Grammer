@@ -46,6 +46,20 @@
             </intent-filter>
         </activity>
 
+        <!-- The Writiq keyboard: predictions, autocorrect and grammar fixes as you type, on the device. -->
+        <service
+            android:name=".keyboard.KeyboardService"
+            android:exported="true"
+            android:label="@string/keyboard_label"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
         <!-- System spell checker: underlines in apps that use Android's text services. -->
         <service
             android:name=".spell.WritiqSpellChecker"

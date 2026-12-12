@@ -1,5 +1,7 @@
 package app.writiq.ui
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,13 +50,17 @@ fun Onboarding(onDone: (variety: String) -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(Indigo)
+                .background(Tokens.BrandGraphite)
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 26.dp),
         ) {
-            Mark(56.dp, container = Color(0xFF3F47B5))
-            Spacer(Modifier.height(18.dp))
-            Text("Writiq", style = Heading.copy(fontSize = 40.sp), color = Color.White)
+            // The reversed wordmark is the approved variant for dark backgrounds.
+            Image(
+                painterResource(app.writiq.R.drawable.writiq_wordmark_reverse),
+                contentDescription = "Writiq",
+                modifier = Modifier.height(54.dp).aspectRatio(720f / 247f),
+            )
+            Spacer(Modifier.height(14.dp))
             Text("Better writing. Without limits.", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.86f))
         }
         Column(

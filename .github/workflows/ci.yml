@@ -172,8 +172,8 @@ jobs:
             echo "::notice title=Test signing::No release key configured; the APK is signed with a temporary test key."
           fi
           set -o pipefail
-          ./gradlew --no-daemon assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
-          cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-0.1.0.apk"
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
+          cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-0.2.0.apk"
       - name: Summarise the failure
         if: failure()
         run: |
@@ -183,7 +183,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: writiq-android
-          path: writiq-android-0.1.0.apk
+          path: writiq-android-0.2.0.apk
           retention-days: 30
 
   android-device:
@@ -209,7 +209,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/android-smoke.sh writiq-android-0.1.0.apk evidence
+          script: bash scripts/android-smoke.sh writiq-android-0.2.0.apk evidence
       - name: Report what the emulator showed
         if: ${{ always() }}
         run: scripts/ci-evidence.sh summary evidence/summary.txt
@@ -225,6 +225,9 @@ jobs:
       - name: Screenshot, Fix with Writiq
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.screenshots }}
         run: scripts/ci-evidence.sh image panel evidence/5-panel.png
+      - name: Screenshot, Writiq keyboard
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.screenshots }}
+        run: scripts/ci-evidence.sh image keyboard evidence/9-keyboard-correction.png
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
