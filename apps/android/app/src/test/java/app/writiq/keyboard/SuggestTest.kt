@@ -54,7 +54,8 @@ class SuggestTest {
 
     @Test fun distanceCountsTranspositionsAsOne() {
         assertEquals(1, Suggest.distance("teh", "the"))
-        assertEquals(2, Suggest.distance("recieve", "receive").coerceAtMost(2))
+        assertEquals(1, Suggest.distance("recieve", "receive"))
+        assertEquals(2, Suggest.distance("tomrow", "tomorrow"))
         assertEquals(0, Suggest.distance("Same", "same"))
     }
 
