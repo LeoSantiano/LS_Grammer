@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="Layer_1" version="1.1" viewBox="0 0 926 318">
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #1f2933;
+      }
+
+      .st0, .st1, .st2, .st3, .st4, .st5 {
+        fill-rule: evenodd;
+      }
+
+      .st1 {
+        fill: #22c06b;
+      }
+
+      .st2 {
+        fill: #0f6b4b;
+      }
+
+      .st3 {
+        fill: url(#linear-gradient1);
+      }
+
+      .st4 {
+        fill: url(#linear-gradient);
+      }
+
+      .st5 {
+        fill: url(#linear-gradient2);
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="-2077.05" y1="505.08" x2="-2076.05" y2="504.08" gradientTransform="translate(363491 91518.2) scale(175 -181)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f6b4b"/>
+      <stop offset="1" stop-color="#00833f"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient1" x1="-2077.96" y1="504.06" x2="-2076.96" y2="505.06" gradientTransform="translate(399060 92409.7822) scale(192 -182.7683)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00833f"/>
+      <stop offset=".55" stop-color="#22c06b"/>
+      <stop offset="1" stop-color="#0f6b4b"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient2" x1="-2076.65" y1="504.1" x2="-2075.65" y2="505.1" gradientTransform="translate(351172 84963.6) scale(169 -168)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f6b4b"/>
+      <stop offset="1" stop-color="#00a84f"/>
+    </linearGradient>
+  </defs>
+  <path id="w-left" d="M10,95h53c31,0,46,38,69,86l31,52,22,43h-61c-24,0-36-11-48-36L10,95Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="w-fold" d="M83,255l69-129c23-43,57-43,80-4l43,79-33,47-40-94-39,79,22,43h-63C104,276,92,268,83,255Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="w-right" d="M219,276l58-135c9-21,29-33,57-33h54l-53,119c-13,33-30,49-61,49H219Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="pen-detail" d="M200,231c-5.35-1.38-8.56-6.84-7.18-12.18s6.83-8.57,12.18-7.18c5.35,1.38,8.56,6.83,7.18,12.18-.91,3.52-3.66,6.27-7.18,7.18v45h-5V231Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="quote-leaf" d="M277,121c5-55,31-111,81-111h75c-3,47-22,84-62,85h-41C304,95,287,104,277,121ZM349,32c13-1,17,10,12,23-4,11-12,17-23,19v-8c7-3,11-8,12-12-10,2-14-3-12-11C339,37,343,33,349,32ZM382,32c13-1,18,10,12,24-4,10-13,17-23,18v-8c7-3,11-8,12-12-10,2-14-3-12-11C372,37,376,33,382,32Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="r" d="M367,276l27-161h45l-5,25c18-22,42-29,78-26l-7,47c-33-10-61,6-70,37l-15,78H367Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="i-1" d="M523,115h52l-27,161h-57L523,115Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="i-dot-1" d="M554,62c12.15,0,22,9.85,22,22s-9.85,22-22,22-22-9.85-22-22S541.85,62,554,62Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="t" d="M587,115l49-32-4,32h37l-6,40h-36l-10,62c-4,26,9,39,35,31l-4,24c-15,7-37,8-54-2-22-12-29-33-23-62L587,115Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="i-2" d="M687,115h48l-26,161h-47L687,115Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="i-dot-2" d="M705,62c12.15,0,22,9.85,22,22s-9.85,22-22,22-22-9.85-22-22S692.85,62,705,62H705Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="q" d="M826,109c49,0,88,38,88,87,0,22-8,41-21,56l13,56-50-30c-10,3-21,5-31,5-49,0-88-39-88-87S776,109,826,109ZM826,151c-25,0-45,20-45,45s20,45,45,45c7,0,13-2,19-4l22.47,16.46-9.87-25.88c10-9,13.4-19.58,13.4-31.58C871,171,851,151,826,151Z" fill-rule="evenodd" fill="#FFFFFF"/>
+  <path id="speech-dots" d="M806,189c3.87,0,7,3.13,7,7s-3.13,7-7,7-7-3.13-7-7S802.13,189,806,189ZM826,189c3.87,0,7,3.13,7,7s-3.13,7-7,7-7-3.13-7-7S822.13,189,826,189ZM846,189c3.87,0,7,3.13,7,7s-3.13,7-7,7-7-3.13-7-7S842.13,189,846,189Z" fill-rule="evenodd" fill="#FFFFFF"/>
+</svg>

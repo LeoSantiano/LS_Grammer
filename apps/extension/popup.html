@@ -2,44 +2,67 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
     <title>Writiq</title>
   </head>
   <body>
     <main>
       <header>
-        <img src="/icons/32.png" width="24" height="24" alt="" />
-        <strong>writiq</strong>
-        <span class="private">On this device</span>
+        <picture>
+          <source srcset="/brand/Writiq-wordmark-reverse.svg" media="(prefers-color-scheme: dark)" />
+          <img class="wordmark" src="/brand/Writiq-wordmark-color.svg" width="96" height="33" alt="Writiq" />
+        </picture>
+        <span class="status" id="status" role="status"><i></i><span id="status-text">Starting…</span></span>
       </header>
-      <label class="row switch">
-        <span><b>Check writing on <span id="site">this site</span></b></span>
-        <input type="checkbox" id="site-on" />
-      </label>
-      <label class="row">
-        <span>Your English</span>
-        <select id="variety"></select>
-      </label>
-      <div class="row">
-        <span>Readers</span>
-        <div class="seg" role="group" aria-label="Readers">
-          <button id="aud-local" type="button">Local</button>
-          <button id="aud-global" type="button">Global</button>
+
+      <section class="site">
+        <label class="row">
+          <span class="label">
+            <b>Check writing on</b>
+            <span class="host" id="site">this site</span>
+          </span>
+          <input type="checkbox" role="switch" class="switch" id="site-on" />
+        </label>
+      </section>
+
+      <section class="group" aria-label="Writing">
+        <label class="row">
+          <span class="label"><b>Word predictions</b><small>Grey completions as you type. Tab accepts.</small></span>
+          <input type="checkbox" role="switch" class="switch" id="predict-on" />
+        </label>
+        <label class="row">
+          <span class="label"><b>Your English</b></span>
+          <select id="variety"></select>
+        </label>
+        <div class="row">
+          <span class="label"><b>Readers</b><small id="aud-hint">People who share your English</small></span>
+          <div class="seg" role="group" aria-label="Readers">
+            <button id="aud-local" type="button">Local</button>
+            <button id="aud-global" type="button">Global</button>
+          </div>
         </div>
-      </div>
-      <label class="row">
-        <span>Advice</span>
-        <select id="strictness">
-          <option value="relaxed">Only mistakes</option>
-          <option value="balanced">Mistakes and clarity</option>
-          <option value="thorough">Everything, including style</option>
-        </select>
-      </label>
-      <p class="note" id="words"></p>
-      <p class="note">
-        Writiq checks text in your browser. Nothing you type is uploaded, and the extension has no
-        permission to send data anywhere. Password, email and payment fields are never read.
-      </p>
-      <button id="reset" class="quiet" type="button">Clear ignored suggestions and my words</button>
+        <label class="row">
+          <span class="label"><b>Advice</b></span>
+          <select id="strictness">
+            <option value="relaxed">Only mistakes</option>
+            <option value="balanced">Mistakes and clarity</option>
+            <option value="thorough">Everything, incl. style</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="privacy">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 8.1-7 9.5-4.1-1.4-7-5.2-7-9.5V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p>
+          <b>Checked on this device.</b> Nothing you type is uploaded: the extension has no permission to
+          connect anywhere. Password, email, address and payment fields are never read.
+        </p>
+      </section>
+
+      <footer>
+        <span id="words"></span>
+        <button id="reset" class="quiet" type="button">Clear ignored and my words</button>
+      </footer>
     </main>
     <script type="module" src="/src/popup.ts"></script>
   </body>
