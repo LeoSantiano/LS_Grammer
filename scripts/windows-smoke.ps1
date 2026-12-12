@@ -79,7 +79,11 @@ Start-Sleep -Seconds 1
 [System.Windows.Forms.SendKeys]::SendWait("Thank you for you're quick reply. I recieved the letter.")
 Start-Sleep -Milliseconds 500
 Chord @($CTRL) 0x41                 # Ctrl+A: select the text
-Chord @($CTRL, $ALT) 0x57           # Ctrl+Alt+W: Writiq's fix-anywhere shortcut
+# Ctrl+Alt+W, letting go of Ctrl before Alt, as people often do. Alt released last on its own is
+# what opens an app's menu bar (and used to swallow Writiq's copy and paste).
+[W]::Key($CTRL, $false); [W]::Key($ALT, $false); [W]::Key(0x57, $false); Start-Sleep -Milliseconds 60
+[W]::Key(0x57, $true); [W]::Key($CTRL, $true); Start-Sleep -Milliseconds 40; [W]::Key($ALT, $true)
+Start-Sleep -Milliseconds 250
 Start-Sleep -Seconds 4
 $fg = [W]::ForegroundTitle()
 if ($fg -eq 'Writiq quick fix') { Pass 'Ctrl+Alt+W captured the selection and opened the quick-fix panel' } else { Fail "Quick-fix panel not in front (foreground window: '$fg')" }
