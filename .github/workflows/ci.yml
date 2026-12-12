@@ -57,6 +57,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Design tokens are current and meet contrast minimums
+        run: node scripts/build-tokens.mjs --check
       - run: pnpm wasm
       - name: Type check
         run: pnpm --filter @writiq/studio check
