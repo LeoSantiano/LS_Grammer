@@ -28,8 +28,9 @@ model, because model files could not be downloaded into the development environm
 | Writiq Studio (web) | Yes | Yes: 6 end-to-end tests in Chromium | Yes, in Chromium on Linux, desktop and phone sizes | No |
 | Windows app: writing app, tray, settings | Yes | Installer built and installed in CI on Windows | The app starts and opens on a Windows runner; settings and tray only by code review | No |
 | Windows app: fix-anywhere shortcut | Yes | Yes: install, shortcut, fixes and paste-back into Notepad on a Windows runner | Yes, on a Windows runner (see below) | No |
-| Browser extension (Chrome, Edge) | Yes | Yes: 3 end-to-end tests with the extension loaded in Chromium | Yes, in Chromium on Linux | No |
+| Browser extension (Chrome, Edge) | Yes | Yes: end-to-end tests with the extension loaded in Chromium (text areas, inputs, rich text, iframes, shadow DOM, predictions, private fields) | Yes, in Chrome 158 and Edge 159 on Windows 11, loaded through *Load unpacked*, in fresh and already-open tabs | No |
 | Android app, Fix with Writiq, spell checker | Yes | Yes: APK built and exercised on an Android 14 emulator in CI | Yes, on the emulator; not yet on a physical phone | No |
+| Writiq keyboard (Android) | Yes | Yes: unit tests for ranking and autocorrect; typed with on an Android 14 emulator in CI | Yes, on the emulator; not yet on a physical phone | No |
 | Local AI: catalogue, verified download, runtime | Yes (Windows, Android 64-bit) | Unit tests; llama.cpp compiled and linked for Windows, Linux and Android | **Not yet with a real model** | No |
 
 ## Verification details
@@ -75,7 +76,9 @@ from the installer CI just built, then does what a person would do
 5. Reads Notepad back: "Thank you for your quick reply. I received the letter." The clipboard
    holds what it held before the shortcut was pressed.
 
-All eight checks passed in CI runs 48772111645 and 48773792471. Screenshots of the main window and
+All eight checks passed in CI runs 48772111645 and 48773792471, and again in 0.2 runs 48959064419
+and 48960211011, where the test now lets go of Alt last: the order that made Windows 11 Notepad
+open its menu and swallow the copy and paste in 0.1.0 (see [Root causes](ROOT-CAUSES.md)). Screenshots of the main window and
 the panel over Notepad are reported with the run when it is started with *screenshots* on.
 
 ## Android on an emulator
@@ -98,6 +101,14 @@ All checks passed (CI run 48772111645). The screenshots from that run also showe
 on a narrow screen the suggestion summary wrapped letter by letter and made the bottom bar too
 tall. That is fixed, and the test now measures the bar so it cannot come back unnoticed; run
 48773792471 passed all 12 checks with the fix.
+
+**Writiq keyboard (0.2).** The same job turns the keyboard on with `ime enable` and `ime set`,
+opens it in the letter and types by tapping its keys: "tha" brings up the prediction *thanks*,
+which inserts the word when tapped; "teh" brings up the engine's correction *the*; space applies
+it; Delete straight afterwards puts "teh" back. All 20 checks passed in run 48960211011. Shell
+`uiautomator dump` cannot see an input method's window, so the keyboard reports its key positions
+to the log when `log.tag.WritiqKeys` is set to DEBUG from adb (never the case on a normal phone;
+labels and positions only).
 
 ## Known limitations
 
