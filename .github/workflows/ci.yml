@@ -174,7 +174,7 @@ jobs:
             echo "::notice title=Test signing::No release key configured; the APK is signed with a temporary test key."
           fi
           set -o pipefail
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
+          ./gradlew --no-daemon --stacktrace testReleaseUnitTest assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
           cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-0.2.0.apk"
       - name: Summarise the failure
         if: failure()
