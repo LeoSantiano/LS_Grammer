@@ -452,7 +452,7 @@
   .seg { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--sheet); box-shadow: inset 0 0 0 1.5px var(--rule); }
   .seg button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.7rem; border-radius: 99px; font-weight: 600; color: var(--ink-3); }
   .seg button.on { background: var(--indigo); color: #fff; }
-  :global([data-theme='dark']) .seg button.on { color: #11132a; }
+  :global([data-theme='dark']) .seg button.on { color: var(--on-brand); }
   .icon-btn { display: inline-flex; padding: 0.45rem; border-radius: 10px; color: var(--ink-2); }
   .icon-btn:hover, .icon-btn.on { background: var(--indigo-wash); color: var(--indigo); }
 

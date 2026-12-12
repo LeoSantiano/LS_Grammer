@@ -32,6 +32,10 @@ pub struct QuickState {
 
 /// Shortcut pressed: capture the selection from the app in front, then show the panel.
 pub fn trigger(app: AppHandle) {
+    // First thing, while Alt is certainly still held: stop the app in front from treating the
+    // Alt release as "open the menu bar" (see win::mask_menu_activation).
+    #[cfg(windows)]
+    crate::win::mask_menu_activation();
     let state = app.state::<QuickState>();
     if state.busy.swap(true, Ordering::SeqCst) {
         return;

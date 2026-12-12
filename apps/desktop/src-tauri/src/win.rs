@@ -39,6 +39,27 @@ fn wait_for_modifiers_released(timeout: Duration) {
     }
 }
 
+/// An unassigned virtual-key code (the same one AutoHotkey uses as its "menu mask" key).
+const VK_MASK: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+
+/// If Alt or Windows is still held from the shortcut, tap an unassigned key now.
+///
+/// The hotkey consumes the letter, so the app in front only ever sees Alt go down and up on its
+/// own, and a lone Alt tap opens its menu bar (or key tips in Office and Notepad). In menu mode
+/// the app swallows the simulated Ctrl+C and Ctrl+V, which is why "fix anywhere" captured nothing
+/// and pasted nothing. Any key in between makes the Alt release an ordinary chord release. The
+/// same applies to a lone Windows key and the Start menu.
+pub fn mask_menu_activation() {
+    let held = |vk: VIRTUAL_KEY| unsafe { GetAsyncKeyState(vk.0 as i32) } as u16 & 0x8000 != 0;
+    if [VK_MENU, VK_LWIN, VK_RWIN].iter().any(|vk| held(*vk)) {
+        let inputs = [key(VK_MASK, false), key(VK_MASK, true)];
+        // SAFETY: a valid slice of keyboard INPUT structures with the matching element size.
+        unsafe {
+            SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+        }
+    }
+}
+
 fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
