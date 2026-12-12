@@ -229,7 +229,7 @@ class KeyboardView(context: Context, private val host: KeyboardHost) : LinearLay
             }
             Layer.Symbols -> {
                 row(chars("1234567890"))
-                row(chars("@#$_&-+()/"))
+                row(chars("@#\$_&-+()/"))
                 row(listOf(special("=\\<", "More symbols", 1.5f) { setLayer(Layer.More) }) + chars("*\"':;!?") + listOf(backspace(1.5f)))
                 bottomRow(special("ABC", "Letters", 1.5f) { setLayer(Layer.Letters) })
             }

@@ -1,6 +1,6 @@
 # Status
 
-Where Writiq stands at version 0.1.0: what exists, what has been verified and how, and what is
+Where Writiq stands at version 0.2.0 (redesign branch `claude/writiq-redesign`): what exists, what has been verified and how, and what is
 still open. Terms used below:
 
 - **Built:** the code exists and compiles into the product.
@@ -110,8 +110,12 @@ tall. That is fixed, and the test now measures the bar so it cannot come back un
 - **Android spell checker** underlines only in apps that use Android's text services. Gboard and
   some other keyboards use their own checker; *Fix with Writiq* works everywhere text can be
   selected.
-- **Browser extension** checks multi-line fields only, not single-line inputs. Google Docs is not
-  supported (it draws text on a canvas). Firefox is not yet packaged.
+- **Browser extension:** Google Docs is not supported (it draws text on a canvas). Firefox is not
+  yet packaged (no Firefox was available to test a build). Edge's own text prediction can compete
+  with Writiq's for the Tab key; see [Root causes](ROOT-CAUSES.md).
+- **Windows app** has no inline underlines inside other apps; fix-anywhere works on a selection.
+- **Writiq keyboard** is English only, with no swipe typing and no next-word prediction (it
+  completes the word being typed). Tested on an emulator, not yet on a physical phone.
 - **Local AI needs** AVX2 on Windows and a 64-bit ARMv8.2 phone on Android. Other devices keep full
   checking.
 - **Languages:** checking is English only. Rewriting can translate into other languages.
@@ -133,5 +137,6 @@ tall. That is fixed, and the test now measures the bar so it cannot come back un
    model from measured quality and speed.
 2. A private beta with writers who use Indian English and English as a second language, feeding
    the regression corpus with real false alarms and misses.
-3. Firefox packaging, then a Microsoft Word add-in.
-4. Personal style memory (preferred spellings and phrasing learned on the device).
+3. The Writiq keyboard on real phones: typing feel, key sizes, TalkBack, speed on low-end devices.
+4. Firefox packaging, then a Microsoft Word add-in.
+5. An inline layer for Windows (UI Automation) if testing shows demand beyond fix-anywhere.
