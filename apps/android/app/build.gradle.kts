@@ -6,12 +6,26 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Release signing comes from the environment (CI secrets) and is never stored in the repository.
-val keystorePath: String? = System.getenv("WRITIQ_KEYSTORE")
-val signingProps = Properties().apply {
-    System.getenv("WRITIQ_KEYSTORE_PASSWORD")?.let { setProperty("storePassword", it) }
-    System.getenv("WRITIQ_KEY_ALIAS")?.let { setProperty("keyAlias", it) }
-    System.getenv("WRITIQ_KEY_PASSWORD")?.let { setProperty("keyPassword", it) }
+// CI can supply a keystore through its existing environment variables.
+val ciKeystore = providers.environmentVariable("WRITIQ_KEYSTORE").orNull?.takeIf { it.isNotBlank() }
+val signingDirOverride = providers.environmentVariable("WRITIQ_SIGNING_DIR").orNull?.takeIf { it.isNotBlank() }
+val signingDir = signingDirOverride?.let { rootProject.file(it) }
+    ?: rootProject.file("../../../.signing")
+val localKeystore = signingDir.resolve("android-release.p12")
+val passwordFile = signingDir.resolve("passwords.env")
+val localSigning = ciKeystore == null &&
+    (signingDirOverride != null || localKeystore.isFile || passwordFile.isFile)
+val keystore = ciKeystore?.let { file(it) } ?: localKeystore.takeIf { localSigning }
+val localPassword = if (localSigning) {
+    require(localKeystore.isFile) { "Android keystore missing from the shared signing folder." }
+    val passwordLocation = layout.file(providers.provider { passwordFile }).get()
+    val passwords = providers.fileContents(passwordLocation).asText.orNull
+        ?: error("passwords.env missing from the shared signing folder.")
+    Properties().apply { load(passwords.reader()) }
+        .getProperty("WRITIQ_ANDROID_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: error("WRITIQ_ANDROID_STORE_PASSWORD missing from passwords.env.")
+} else {
+    null
 }
 
 android {
@@ -29,12 +43,19 @@ android {
     }
 
     signingConfigs {
-        if (keystorePath != null) {
+        if (keystore != null) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = signingProps.getProperty("storePassword")
-                keyAlias = signingProps.getProperty("keyAlias")
-                keyPassword = signingProps.getProperty("keyPassword")
+                storeFile = keystore
+                if (localSigning) {
+                    storeType = "PKCS12"
+                    storePassword = localPassword
+                    keyAlias = "writiq-android"
+                    keyPassword = localPassword
+                } else {
+                    storePassword = providers.environmentVariable("WRITIQ_KEYSTORE_PASSWORD").orNull
+                    keyAlias = providers.environmentVariable("WRITIQ_KEY_ALIAS").orNull
+                    keyPassword = providers.environmentVariable("WRITIQ_KEY_PASSWORD").orNull
+                }
             }
         }
     }
@@ -46,7 +67,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Without the release key (local builds, forks) the APK is signed with the debug key so
             // it still installs for testing. Store releases are always signed with the release key.
-            signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
 
