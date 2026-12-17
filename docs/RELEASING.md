@@ -1,9 +1,8 @@
 # Releasing
 
-CI builds every surface on every push (`.github/workflows/ci.yml`). Turning those builds into
-public releases needs a few things only the product owner can provide: signing keys and store
-accounts. None of them costs anything to prepare, but some stores charge a registration fee, so
-nothing has been published.
+CI builds the Windows installers, Android APK and web apps on every push
+(`.github/workflows/ci.yml`). Public store releases also require publisher
+accounts and the release setup below.
 
 ## Getting the setup files
 
@@ -24,7 +23,35 @@ Change the version in all of these together:
 - `apps/extension/public/manifest.json`
 - `apps/android/app/build.gradle.kts` (`versionName`, and increase `versionCode`)
 
+## Shared local signing
+
+Place the shared `.signing` directory beside the repository checkout. For a
+checkout elsewhere, set `WRITIQ_SIGNING_DIR` to the absolute path of that directory.
+Keep the directory outside Git and load `passwords.env` only in the signing process.
+Git also ignores any .signing directory and private key files inside the checkout.
+
 ## Windows
+
+For the Microsoft Store, fill in `identityName`, `publisher` and `publisherDisplayName`
+in `.signing/windows-store.properties` using the app's **Product identity** page
+in Partner Center. With the Windows SDK, Rust and the app's pnpm dependencies
+installed, run these commands from the repository root:
+
+```powershell
+pnpm wasm
+pwsh -File scripts/build-windows-store.ps1
+```
+
+The script builds an x64 MSIX in `target/msix/`. Submit the Store package unsigned
+so Microsoft can sign it during publishing.
+[Microsoft Store signing guidance](https://learn.microsoft.com/windows/msix/package/sign-msix-package-guide)
+
+For local sideloading, run the same script with `-LocalTest`. This uses
+`windows-test.pfx` and its password from the shared directory. Trust the public
+`windows-test.cer` on the test machine before installing. Use `-ExecutablePath` to
+package an existing x64 Writiq desktop executable from the same version.
+
+### Direct-download Windows installers
 
 The installer works unsigned, but Windows SmartScreen warns before running it. To sign:
 
@@ -34,6 +61,13 @@ The installer works unsigned, but Windows SmartScreen warns before running it. T
    cloud signing service) and provide the certificate to the Windows CI job as a secret.
 
 ## Android
+
+For a local APK, run `.\gradlew.bat :app:assembleRelease` from `apps/android` on
+Windows (or `./gradlew :app:assembleRelease` on Linux). Prepare the Rust JNI
+libraries as in the Android CI job. Gradle reads `android-release.p12` and
+`WRITIQ_ANDROID_STORE_PASSWORD` from the shared signing directory. The keystore
+alias is `writiq-android`. Verify the APK with `apksigner verify --print-certs` before
+distribution. Use the original signing key when updating an already released APK.
 
 Without a release key, CI signs the APK with a temporary test key: it installs for testing, but
 each build has a different key, so updates between test builds need an uninstall first.

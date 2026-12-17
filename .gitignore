@@ -27,4 +27,12 @@ apps/android/local.properties
 *.apk
 *.aab
 
+# Local signing
+.signing/
+*.p12
+*.pfx
+passwords.env
+windows-store.properties
+windows-test.cer
+
 __pycache__/
