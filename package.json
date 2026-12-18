@@ -1,7 +1,7 @@
 {
   "name": "writiq",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Writiq: better writing, without limits. Free, private, on-device writing intelligence.",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.12.1",

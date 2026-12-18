@@ -10,18 +10,25 @@ Every CI run keeps the Windows installer, the Android APK and the extension zip 
 for 30 days. For a longer-lived download page, start the CI workflow by hand ("Run workflow" on
 the Actions tab) with **draft release** ticked. Once every build and device test has passed, it
 replaces any earlier draft for the same version with a new draft release `v<version>` holding
-those files. A draft is visible only to people with write access to the repository; publishing it
-(which also creates the tag) is a separate, deliberate step in the Releases page.
+those files. The draft requires the Android release signing key. Publish it from the Releases
+page when it is ready for users.
+
+Windows and Android check GitHub's latest public stable release. For each bug-fix release,
+increment the patch version, prepare a draft, then publish it as the latest stable release under
+`v<version>`. Include `Writiq_<version>_x64-setup.exe` and `writiq-android-<version>.apk` so both apps
+can offer the update. Use the same Android release signing key as the previous public APK so
+installed copies can update in place.
 
 ## Version numbers
 
 Change the version in all of these together:
 
-- `Cargo.toml` (`[workspace.package] version`)
 - `package.json` and `apps/*/package.json`
 - `apps/desktop/src-tauri/tauri.conf.json`
 - `apps/extension/public/manifest.json`
 - `apps/android/app/build.gradle.kts` (`versionName`, and increase `versionCode`)
+
+The Rust workspace version identifies the engine and libraries. Update it when releasing those components.
 
 ## Shared local signing
 
@@ -72,6 +79,9 @@ distribution. Use the original signing key when updating an already released APK
 Without a release key, CI signs the APK with a temporary test key: it installs for testing, but
 each build has a different key, so updates between test builds need an uninstall first.
 
+Use `:app:assemblePreview` when you need to try a build alongside an existing installation.
+The separate Writiq Preview app has its own storage and stays off the public APK update channel.
+
 To sign releases:
 
 1. Create a key once and keep it safe; losing it means you can never update the app:
@@ -82,8 +92,8 @@ To sign releases:
 3. CI then signs the APK with that key.
 
 For Google Play: register a developer account (one-time fee), build an app bundle with
-`./gradlew bundleRelease`, and complete the Data safety form. Writiq collects no data; the only
-network use is downloading AI models the user asks for.
+`./gradlew bundleRelease`, and complete the Data safety form. See [the privacy policy](../PRIVACY.md)
+for the app's update checks and optional model downloads.
 
 ## Browser extension
 

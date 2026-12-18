@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       draft_release:
-        description: After every test passes, put the setup files in a draft release (visible only to maintainers)
+        description: Prepare a draft bug-fix release after tests pass (requires the Android release key)
         type: boolean
         default: false
 
@@ -57,6 +57,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Test Windows release selection
+        run: node --experimental-strip-types --test apps/studio/test/updates.test.mjs
       - name: Design tokens are current and meet contrast minimums
         run: node scripts/build-tokens.mjs --check
       - run: pnpm wasm
@@ -126,6 +128,15 @@ jobs:
       ANDROID_API_LEVEL: '26'
     steps:
       - uses: actions/checkout@v4
+      - name: Require an upgrade-compatible Android key for release drafts
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release }}
+        env:
+          HAS_RELEASE_KEY: ${{ secrets.WRITIQ_ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          if [ "$HAS_RELEASE_KEY" != 'true' ]; then
+            echo "::error::Configure the Android release key before preparing a release. A test-signed APK cannot update installed release builds."
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -175,7 +186,8 @@ jobs:
           fi
           set -o pipefail
           ./gradlew --no-daemon --stacktrace testReleaseUnitTest assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
-          cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-0.2.0.apk"
+          version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-${version}.apk"
       - name: Summarise the failure
         if: failure()
         run: |
@@ -185,7 +197,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: writiq-android
-          path: writiq-android-0.2.0.apk
+          path: writiq-android-*.apk
+          if-no-files-found: error
           retention-days: 30
 
   android-device:
@@ -211,7 +224,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/android-smoke.sh writiq-android-0.2.0.apk evidence
+          script: bash scripts/android-smoke.sh writiq-android-*.apk evidence
       - name: Report what the emulator showed
         if: ${{ always() }}
         run: scripts/ci-evidence.sh summary evidence/summary.txt
@@ -291,26 +304,29 @@ jobs:
           version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
           tag="v${version}"
           mapfile -t files < <(find dist/writiq-windows-x64 dist/writiq-android dist/writiq-extension -type f \( -name '*-setup.exe' -o -name '*.msi' -o -name '*.apk' -o -name 'writiq-extension-*.zip' \) | sort)
-          if [ "${#files[@]}" -lt 4 ]; then
-            echo "::error title=Missing setup files::Expected the Windows .exe and .msi, the Android .apk and the extension .zip; found ${#files[@]}."
+          if [ ! -f "dist/writiq-windows-x64/Writiq_${version}_x64-setup.exe" ] ||
+             ! compgen -G "dist/writiq-windows-x64/Writiq_${version}_x64*.msi" > /dev/null ||
+             [ ! -f "dist/writiq-android/writiq-android-${version}.apk" ] ||
+             [ ! -f "dist/writiq-extension/writiq-extension-${version}.zip" ]; then
+            echo "::error title=Missing setup files::The Windows, Android and extension packages must all match release version ${version}."
             exit 1
           fi
           for id in $(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"${tag}\") | .id"); do
             gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
           done
           {
-            echo "Writiq ${version} preview, built from ${GITHUB_SHA::7}. Everything runs on your device; no account is needed."
+            echo "Writiq ${version}, built from ${GITHUB_SHA::7}. Writing checks run on your device."
             echo
             echo "- Windows 10 and 11 (64-bit): \`Writiq_${version}_x64-setup.exe\`. The \`.msi\` is for managed installs."
             echo "- Android 8.0 and later: \`writiq-android-${version}.apk\`."
             echo "- Chrome and Edge extension: unzip \`writiq-extension-${version}.zip\`, turn on developer mode on the extensions page, choose Load unpacked and pick the folder that contains manifest.json (not the folder above it)."
             echo
-            echo "These builds are not yet signed with a publisher certificate. Windows SmartScreen will warn before installing, and Android asks you to allow installs from the source you downloaded from."
+            echo "Windows SmartScreen may warn about the direct-download installer. Android may ask you to allow installs from your browser."
             echo
             echo "What was tested, and how, is in [docs/STATUS.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/STATUS.md)."
           } > notes.md
-          gh release create "${tag}" "${files[@]}" --draft --prerelease --target "${GITHUB_SHA}" \
-            --title "Writiq ${version} (preview)" --notes-file notes.md
+          gh release create "${tag}" "${files[@]}" --draft --target "${GITHUB_SHA}" \
+            --title "Writiq ${version}" --notes-file notes.md
           for f in "${files[@]}"; do
             echo "::notice title=Attached::$(basename "$f") ($(stat -c %s "$f") bytes, sha256 $(sha256sum "$f" | cut -c1-64))"
           done

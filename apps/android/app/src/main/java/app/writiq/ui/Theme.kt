@@ -1,11 +1,17 @@
 package app.writiq.ui
 
+import android.os.Build
+import android.view.Window
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import app.writiq.engine.Category
 
@@ -58,7 +64,17 @@ val Ok: Color
     get() = if (isSystemInDarkTheme()) Tokens.Dark.brandText else Tokens.Light.brandText
 
 @Composable
-fun WritiqTheme(content: @Composable () -> Unit) {
+fun WritiqTheme(window: Window, darkHeader: Boolean = false, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    MaterialTheme(colorScheme = scheme(if (dark) Tokens.Dark else Tokens.Light, dark), content = content)
+    val colors = scheme(if (dark) Tokens.Dark else Tokens.Light, dark)
+    SideEffect {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark && !darkHeader
+            isAppearanceLightNavigationBars = !dark
+        }
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+    }
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+    }
 }

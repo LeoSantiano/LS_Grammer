@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import type { EditorView } from '@codemirror/view';
+  import { version as studioVersion } from '../package.json';
   import {
     VARIETIES, type Issue, type Insights, type RuleDescription, type Task, type Variety,
   } from '@writiq/engine-wasm';
@@ -11,6 +12,7 @@
   import { ai, type AiStatus } from './lib/ai';
   import { runTask, type RewriteResult } from './lib/rewrite';
   import { copyText, saveTextFile, isTauri, tauriInvoke } from './lib/platform';
+  import { checkWindowsUpdate, windowsReleasePage, type UpdateStatus } from './lib/updates';
   import { SAMPLE } from './lib/sample';
   import Logo from './components/Logo.svelte';
   import Icon from './components/Icon.svelte';
@@ -36,7 +38,12 @@
   let foreignCount = $state(0);
   let lastCheckMs = $state<number | null>(null);
   let engineReady = $state(false);
-  let version = $state('');
+  const appVersion = isTauri
+    ? import('@tauri-apps/api/app').then(({ getVersion }) => getVersion()).catch(() => studioVersion)
+    : Promise.resolve(studioVersion);
+  let version = $state(studioVersion);
+  let updateStatus = $state<UpdateStatus>('idle');
+  let dismissedUpdate = $state<string | null>(null);
   let layoutTick = $state(0);
   let selection = $state({ from: 0, to: 0 });
   let rules = $state<RuleDescription[]>([]);
@@ -303,13 +310,23 @@
     mountEditor(ensureDraft().text);
   }
 
+  async function checkForUpdate() {
+    if (!isTauri || updateStatus === 'checking') return;
+    updateStatus = 'checking';
+    try {
+      const newer = await checkWindowsUpdate(await appVersion);
+      updateStatus = newer ? { version: newer } : 'current';
+    } catch {
+      updateStatus = 'failed';
+    }
+  }
+
   onMount(() => {
     applyTheme();
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-    engine.version.then((v) => {
-      version = v;
-      engineReady = true;
-    });
+    appVersion.then((v) => { version = v; });
+    if (isTauri && settings.automaticUpdateChecks) void checkForUpdate();
+    engine.version.then(() => { engineReady = true; });
     engine.rules().then((r) => (rules = r));
     refreshAi();
     // The desktop app registers its default shortcut; switch to the writer's choice if different.
@@ -361,6 +378,15 @@
       <button class="icon-btn" class:on={panel === 'insights'} onclick={() => (panel = panel === 'insights' ? 'notes' : 'insights')} aria-label="Insights" title="Insights"><Icon name="chart" /></button>
       <button class="icon-btn" onclick={() => (settingsOpen = true)} aria-label="Settings" title="Settings"><Icon name="settings" /></button>
     </header>
+
+    {#if settings.automaticUpdateChecks && typeof updateStatus === 'object' && dismissedUpdate !== updateStatus.version}
+      {@const offeredVersion = updateStatus.version}
+      <div class="banner" role="status">
+        Writiq {offeredVersion} is available.
+        <a class="link" href={windowsReleasePage(offeredVersion)}>View update</a>
+        <button class="link quiet" onclick={() => (dismissedUpdate = offeredVersion)}>Dismiss</button>
+      </div>
+    {/if}
 
     {#if varietyHint && !hintDismissed}
       <div class="banner" role="status">
@@ -433,7 +459,8 @@
   </div>
 
   <Drafts bind:open={draftsOpen} onselect={openDraft} />
-  <Settings bind:open={settingsOpen} bind:aiStatus {rules} onaichange={refreshAi} {version} />
+  <Settings bind:open={settingsOpen} bind:aiStatus {rules} onaichange={refreshAi} {version}
+    {updateStatus} oncheckupdate={checkForUpdate} />
 {/if}
 
 <style>

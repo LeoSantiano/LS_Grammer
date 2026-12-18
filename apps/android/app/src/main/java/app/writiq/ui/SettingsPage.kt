@@ -73,7 +73,7 @@ private fun open(context: Context, intent: Intent) {
 }
 
 @Composable
-fun SettingsPage(version: String, onClose: () -> Unit) {
+internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val s by Writiq.settings.collectAsState()
     val context = LocalContext.current
@@ -170,6 +170,13 @@ fun SettingsPage(version: String, onClose: () -> Unit) {
                 KeyboardSettings()
 
                 SectionTitle("Writiq in other apps")
+                var liveSetup by remember { mutableStateOf(false) }
+                Text("Live suggestions", style = MaterialTheme.typography.titleSmall)
+                Hint("See and apply corrections in supported apps while using your current keyboard.")
+                OutlinedButton(onClick = { liveSetup = true }, modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text("Manage live suggestions")
+                }
+                if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
                 Text("Fix with Writiq", style = MaterialTheme.typography.titleSmall)
                 Hint("Select text in any app, then choose Fix with Writiq from the menu (it may be under ⋮). Corrections go straight back into the app when it allows editing.")
                 Spacer(Modifier.height(10.dp))
@@ -183,10 +190,15 @@ fun SettingsPage(version: String, onClose: () -> Unit) {
                 }
 
                 SectionTitle("Privacy")
-                Hint("Everything you write is checked on this phone. Writiq has no account, no analytics and no tracking. The only connection it makes is to download an AI model when you ask for one.")
+                Hint("Everything you write is checked on this phone. Writiq connects to GitHub for update checks and downloads AI models when you ask. Writiq has no account, analytics or tracking.")
+
+                if (updates.supportsPublicUpdates) {
+                    SectionTitle("App updates")
+                    UpdateSettings(updates)
+                }
 
                 SectionTitle("About")
-                Hint("Writiq $version. Free and open source under the Apache License 2.0. The grammar engine builds on Harper; local AI runs on llama.cpp.")
+                Hint("Writiq ${updates.installedVersion}. Free and open source under the Apache License 2.0. Local AI runs on llama.cpp.")
                 TextButton(onClick = { open(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/LeoSantiano/LS_Grammer"))) }) {
                     Text("Source code and licences")
                 }

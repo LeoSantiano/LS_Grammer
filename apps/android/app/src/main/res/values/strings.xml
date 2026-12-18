@@ -6,4 +6,6 @@
     <string name="english">English</string>
     <string name="keyboard_label">Writiq keyboard</string>
     <string name="keyboard_subtype">English</string>
+    <string name="live_suggestions_label">Writiq live suggestions</string>
+    <string name="live_suggestions_description">Uses Android accessibility to check text you type in supported apps on this device. Writiq changes text only when you apply a suggestion.</string>
 </resources>

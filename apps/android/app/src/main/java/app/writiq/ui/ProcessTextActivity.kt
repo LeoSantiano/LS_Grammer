@@ -60,7 +60,7 @@ class ProcessTextActivity : ComponentActivity() {
         val readOnly = intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
         val app = callingAppName()
         setContent {
-            WritiqTheme {
+            WritiqTheme(window) {
                 QuickFix(
                     initial = text,
                     readOnly = readOnly,
