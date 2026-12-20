@@ -1,13 +1,20 @@
 package app.writiq.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -34,9 +41,10 @@ private fun isNewer(installed: String, offered: String): Boolean {
     return candidate[firstDifference] > current[firstDifference]
 }
 
-internal fun releasePage(version: String) = "https://github.com/$REPOSITORY/releases/tag/v$version"
+private fun downloadUrl(version: String) = URL("https://github.com/$REPOSITORY/releases/download/v$version/writiq-android-$version.apk")
 
 internal class AndroidUpdates(context: Context) {
+    private val appContext = context.applicationContext
     private val preferences = context.getSharedPreferences("android_updates", Context.MODE_PRIVATE)
     val installedVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     val supportsPublicUpdates = context.packageName == "app.writiq"
@@ -49,8 +57,19 @@ internal class AndroidUpdates(context: Context) {
         private set
     var automatic by mutableStateOf(preferences.getBoolean("automatic", true))
         private set
+    var downloadPercent by mutableStateOf<Int?>(null)
+        private set
+    var downloadMessage by mutableStateOf<String?>(null)
+        private set
+    var readyVersion by mutableStateOf<String?>(null)
+        private set
+    private var readyApk: File? = null
     private var dismissed by mutableStateOf(preferences.getString("dismissed", null))
     val notice: String? get() = available?.takeIf { automatic && it != dismissed }
+
+    init {
+        if (versionParts(installedVersion) != null) File(appContext.cacheDir, "updates/writiq-$installedVersion.apk").delete()
+    }
 
     fun dismiss(version: String) {
         dismissed = version
@@ -70,7 +89,7 @@ internal class AndroidUpdates(context: Context) {
         if (!manual && (!automatic || nextCheck - now in 1..day)) return
         status = Status.Checking
         try {
-            val found = withContext(Dispatchers.IO) { fetchLatest() }
+            val found = withContext(Dispatchers.IO) { fetchLatest() }?.version
             available = found
             status = if (found == null) Status.NoUpdate else Status.Idle
             preferences.edit().putString("available", found).putLong("next_check", now + day).apply()
@@ -83,7 +102,73 @@ internal class AndroidUpdates(context: Context) {
         }
     }
 
-    private fun fetchLatest(): String? {
+    suspend fun download(version: String): Boolean {
+        if (!supportsPublicUpdates || available != version || downloadPercent != null) return false
+        if (readyVersion == version && readyApk?.isFile == true) return true
+        downloadPercent = 0
+        downloadMessage = null
+        try {
+            val release = withContext(Dispatchers.IO) { fetchLatest() }
+            if (release?.version != version) {
+                available = release?.version
+                preferences.edit().putString("available", available).apply()
+                downloadMessage = "The available update changed. Check for updates again."
+                return false
+            }
+            val apk = withContext(Dispatchers.IO) {
+                downloadAndroidUpdate(appContext, release, downloadUrl(version)) { percent ->
+                    withContext(Dispatchers.Main) { downloadPercent = percent }
+                }
+            }
+            readyApk = apk
+            readyVersion = version
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            downloadMessage = "Couldn't download or verify the update. Try again."
+            return false
+        } finally {
+            downloadPercent = null
+        }
+    }
+
+    fun install(context: Context, requestPermission: (Intent) -> Unit) {
+        downloadMessage = null
+        if (appContext.packageManager.canRequestPackageInstalls()) {
+            openInstaller(context)
+        } else {
+            try {
+                requestPermission(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${appContext.packageName}")))
+            } catch (e: ActivityNotFoundException) {
+                downloadMessage = "Android couldn't open the setting to allow app updates from Writiq."
+            } catch (e: SecurityException) {
+                downloadMessage = "This device blocks app updates from Writiq."
+            }
+        }
+    }
+
+    fun permissionReturned(context: Context) {
+        if (appContext.packageManager.canRequestPackageInstalls()) openInstaller(context)
+        else downloadMessage = "Allow app installs from Writiq to finish updating."
+    }
+
+    private fun openInstaller(context: Context) {
+        val apk = readyApk?.takeIf { it.isFile } ?: return
+        val uri = FileProvider.getUriForFile(context, "${appContext.packageName}.updates", apk)
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        } catch (e: ActivityNotFoundException) {
+            downloadMessage = "Android couldn't open the installer."
+        } catch (e: SecurityException) {
+            downloadMessage = "Android blocked the installer. Check whether this device allows app updates from Writiq."
+        }
+    }
+
+    private fun fetchLatest(): AndroidUpdate? {
         val connection = (URL("https://api.github.com/repos/$REPOSITORY/releases/latest").openConnection() as HttpURLConnection).apply {
             connectTimeout = 5000
             readTimeout = 5000
@@ -100,11 +185,13 @@ internal class AndroidUpdates(context: Context) {
             val release = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
             if (release.getBoolean("draft") || release.getBoolean("prerelease")) return null
             val assets = release.getJSONArray("assets")
-            val apkNames = (0 until assets.length()).mapNotNull { index ->
+            val uploaded = (0 until assets.length()).mapNotNull { index ->
                 val asset = assets.getJSONObject(index)
-                asset.getString("name").takeIf { asset.getString("state") == "uploaded" }
+                asset.takeIf { it.optString("state") == "uploaded" }
             }
-            return newerAndroidVersion(installedVersion, release.getString("tag_name"), apkNames)
+            val version = newerAndroidVersion(installedVersion, release.getString("tag_name"), uploaded.map { it.optString("name") }) ?: return null
+            val apk = uploaded.first { it.optString("name") == "writiq-android-$version.apk" }
+            return verifiedAndroidUpdate(version, apk.optLong("size"), apk.optString("digest"))
         } finally {
             connection.disconnect()
         }

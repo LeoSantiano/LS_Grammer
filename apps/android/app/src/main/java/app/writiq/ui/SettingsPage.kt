@@ -73,7 +73,7 @@ private fun open(context: Context, intent: Intent) {
 }
 
 @Composable
-internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
+internal fun SettingsPage(updates: AndroidUpdates, onUpdate: (String) -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val s by Writiq.settings.collectAsState()
     val context = LocalContext.current
@@ -193,7 +193,7 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
 
                 if (updates.supportsPublicUpdates) {
                     SectionTitle("App updates")
-                    UpdateSettings(updates)
+                    UpdateSettings(updates, onUpdate)
                 }
 
                 SectionTitle("About")

@@ -28,8 +28,9 @@ not copied to backup services.
 - **Checking and rewriting:** none. Both run on your device.
 - **App updates:** Writiq asks GitHub for the latest public release at startup or when you
   check manually. Android waits at least a day between successful automatic checks. The request
-  includes no writing, settings or account identifiers. GitHub can see your IP address. When you
-  choose to download an update, Writiq opens its GitHub release page in your browser.
+  includes no writing, settings or account identifiers. GitHub can see your IP address. On Android,
+  choosing an update downloads its APK from GitHub and opens the system installer. Windows opens
+  the GitHub release page in your browser.
 - **AI model downloads:** on compatible Android phones, Writiq starts downloading the default
   Advanced AI model on first launch. You can turn Advanced AI off in Settings. Writiq also fetches
   models you choose to download from Hugging Face (huggingface.co and its download servers).

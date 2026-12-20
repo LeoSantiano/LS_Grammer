@@ -4,8 +4,10 @@ import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -125,6 +127,14 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
     val colors = MaterialTheme.colorScheme
     val editor = remember { EditorState(scope, Writiq.loadDraft() ?: SAMPLE_LETTER) }
     val updates = remember(context) { AndroidUpdates(context) }
+    val installPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        updates.permissionReturned(context)
+    }
+    val requestUpdate: (String) -> Unit = { version ->
+        scope.launch {
+            if (updates.download(version)) updates.install(context) { installPermission.launch(it) }
+        }
+    }
     val settings by Writiq.settings.collectAsState()
     val rewriteModel = if (settings.advancedAi) AiState.chosen() else null
     var overlay by remember { mutableStateOf<Overlay?>(null) }
@@ -223,7 +233,9 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
             }
 
             if (settings.advancedAi) DefaultAiDownloadNotice(Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-            updates.notice?.let { version -> UpdateNotice(version, onDismiss = { updates.dismiss(version) }) }
+            updates.notice?.let { version ->
+                UpdateNotice(updates, version, onDismiss = { updates.dismiss(version) }, onUpdate = requestUpdate)
+            }
 
             Surface(
                 modifier = Modifier
@@ -337,7 +349,7 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                     onClose = { overlay = null },
                 )
             }
-            Overlay.Settings -> SettingsPage(updates) { overlay = null }
+            Overlay.Settings -> SettingsPage(updates, requestUpdate) { overlay = null }
             null -> Unit
         }
     }
