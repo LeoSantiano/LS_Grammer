@@ -36,8 +36,8 @@ android {
         applicationId = "app.writiq"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.2.3"
+        versionCode = 6
+        versionName = "0.2.4"
         // 32-bit Arm covers Android Go and older budget phones; it ships without local AI.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }

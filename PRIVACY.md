@@ -54,11 +54,8 @@ at other times.
 
 **Android.** *Fix with Writiq* receives only the text you selected and chose to send to it. The
 spell checker receives text only from apps that use Android's spell checking, and only if you
-choose Writiq as your spell checker in system settings. The optional live suggestions service uses
-Android Accessibility to check text as you type in supported, focused editors while the keyboard is
-open. It skips password fields, processes text on this device, and does not save or share it. It
-replaces text in the source app only when you apply a suggestion. You can turn off the service in
-Android Accessibility settings.
+choose Writiq as your spell checker in system settings. When you choose the Writiq keyboard, it
+processes typing and suggestions on your device through Android's keyboard interface.
 
 **Browser extension.** The extension asks for the *storage* permission (for your settings) and
 runs on web pages so it can underline text you type there. It checks only multi-line text fields

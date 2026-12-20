@@ -140,7 +140,6 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var session by remember { mutableStateOf<RewriteSession?>(null) }
     var moreOpen by remember { mutableStateOf(false) }
-    var liveSetup by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
@@ -224,10 +223,6 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                             moreOpen = false
                             editor.setText(SAMPLE_LETTER, "Sample letter")
                         })
-                        DropdownMenuItem(text = { Text("Live suggestions in other apps") }, onClick = {
-                            moreOpen = false
-                            liveSetup = true
-                        })
                     }
                 }
             }
@@ -307,8 +302,6 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                 Text(message, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
-
-        if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
 
         when (overlay) {
             Overlay.Rewrite -> rewriteModel?.let { model ->

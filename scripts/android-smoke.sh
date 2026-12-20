@@ -60,6 +60,15 @@ adb shell input keyevent KEYCODE_HOME
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 && pass "Installed the APK" || { fail "Install: $(tail -1 "$OUT/install.txt")"; exit 1; }
+if adb shell dumpsys package app.writiq > "$OUT/package.txt" && [ -s "$OUT/package.txt" ]; then
+  if grep -Eq 'android\.accessibilityservice\.AccessibilityService|android\.permission\.BIND_ACCESSIBILITY_SERVICE' "$OUT/package.txt"; then
+    fail "The Android APK declares an Accessibility service"
+  else
+    pass "The Android APK does not declare an Accessibility service"
+  fi
+else
+  fail "Could not verify the installed package services"
+fi
 adb logcat -c
 
 start=$(date +%s%N)

@@ -71,19 +71,6 @@
                 android:resource="@xml/method" />
         </service>
 
-        <service
-            android:name=".live.LiveSuggestionsService"
-            android:exported="true"
-            android:label="@string/live_suggestions_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/live_suggestions" />
-        </service>
-
         <!-- System spell checker: underlines in apps that use Android's text services. -->
         <service
             android:name=".spell.WritiqSpellChecker"

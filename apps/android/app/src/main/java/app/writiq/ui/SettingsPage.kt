@@ -169,13 +169,6 @@ internal fun SettingsPage(updates: AndroidUpdates, onUpdate: (String) -> Unit, o
                 KeyboardSettings()
 
                 SectionTitle("Writiq in other apps")
-                var liveSetup by remember { mutableStateOf(false) }
-                Text("Live suggestions", style = MaterialTheme.typography.titleSmall)
-                Hint("See and apply corrections in supported apps while using your current keyboard.")
-                OutlinedButton(onClick = { liveSetup = true }, modifier = Modifier.padding(vertical = 8.dp)) {
-                    Text("Manage live suggestions")
-                }
-                if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
                 Text("Fix with Writiq", style = MaterialTheme.typography.titleSmall)
                 Hint("Select text in any app, then choose Fix with Writiq from the menu (it may be under ⋮). Corrections go straight back into the app when it allows editing.")
                 Spacer(Modifier.height(10.dp))
