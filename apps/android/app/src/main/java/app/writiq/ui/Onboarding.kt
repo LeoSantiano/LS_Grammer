@@ -71,6 +71,7 @@ fun Onboarding(onDone: (variety: String) -> Unit) {
         ) {
             Text("Which English do you write?", style = Heading.copy(fontSize = 22.sp), modifier = Modifier.padding(top = 24.dp, bottom = 4.dp))
             Hint("Writiq accepts the spelling and expressions of your English. You can change this later.")
+            DefaultAiDownloadNotice(Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(8.dp))
             Writiq.VARIETIES.forEach { (code, name) ->
                 Row(
@@ -93,6 +94,10 @@ fun Onboarding(onDone: (variety: String) -> Unit) {
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+            Hint(
+                "Keyboard suggestions work offline without a model. You can manage Advanced AI in Settings.",
+                Modifier.padding(bottom = 12.dp),
+            )
         }
         Button(
             onClick = { onDone(variety) },

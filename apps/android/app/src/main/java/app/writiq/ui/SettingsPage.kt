@@ -78,7 +78,6 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
     val s by Writiq.settings.collectAsState()
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    LaunchedEffect(Unit) { AiState.refresh() }
     Surface(Modifier.fillMaxSize(), color = colors.background) {
         Column(Modifier.statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -163,8 +162,8 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
                     }
                 }
 
-                SectionTitle("Local AI")
-                LocalAi(s.model)
+                SectionTitle("Advanced AI")
+                AdvancedAi(s.advancedAi, s.model)
 
                 SectionTitle("Writiq keyboard")
                 KeyboardSettings()
@@ -190,7 +189,7 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
                 }
 
                 SectionTitle("Privacy")
-                Hint("Everything you write is checked on this phone. Writiq connects to GitHub for update checks and downloads AI models when you ask. Writiq has no account, analytics or tracking.")
+                Hint("Everything you write is checked on this phone. Writiq connects to GitHub for update checks and to Hugging Face for model downloads. Writiq has no account, analytics or tracking.")
 
                 if (updates.supportsPublicUpdates) {
                     SectionTitle("App updates")
@@ -208,10 +207,25 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
 }
 
 @Composable
-private fun LocalAi(chosenId: String?) {
+private fun AdvancedAi(enabled: Boolean, chosenId: String?) {
+    LaunchedEffect(enabled) { if (enabled) AiState.refresh() }
     val status = AiState.status
-    val colors = MaterialTheme.colorScheme
-    Hint("Rewrite, translate and change tone with a small AI model that runs on this phone. It's optional: checking never needs it.")
+    val setEnabled: (Boolean) -> Unit = { optedIn ->
+        Writiq.update { it.copy(advancedAi = optedIn) }
+        if (!optedIn) {
+            AiState.downloads.keys.toList().forEach(AiState::cancel)
+            Writiq.unloadModel()
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = enabled, role = Role.Switch, onValueChange = setEnabled),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Enable Advanced AI", Modifier.weight(1f))
+        Switch(checked = enabled, onCheckedChange = null)
+    }
+    Hint("For on-device rewrites, tone changes and translation. Compatible phones download the default model automatically. Keyboard suggestions and writing checks work offline without a model.")
+    if (!enabled) return
     Spacer(Modifier.height(8.dp))
     if (status == null) {
         Hint("Loading…")
@@ -223,7 +237,7 @@ private fun LocalAi(chosenId: String?) {
     }
     val chosen = AiState.chosen()
     val suggested = AiState.suggested()
-    status.models.forEach { m ->
+    status.models.sortedBy { it.sizeBytes }.forEach { m ->
         ModelRow(m, inUse = m.installed && chosen?.id == m.id, suggested = suggested?.id == m.id && !m.installed, ramGb = status.ramGb)
     }
     Spacer(Modifier.height(6.dp))

@@ -19,6 +19,8 @@ data class Settings(
     val disabledRules: Set<String> = emptySet(),
     val ignored: Set<String> = emptySet(),
     val model: String? = null,
+    val advancedAi: Boolean = true,
+    val defaultAiSetupDone: Boolean = false,
     val onboarded: Boolean = false,
 )
 
@@ -70,6 +72,8 @@ object Writiq {
                 disabledRules = set("disabledRules"),
                 ignored = set("ignored"),
                 model = if (o.isNull("model")) null else o.optString("model").ifEmpty { null },
+                advancedAi = o.optBoolean("advancedAi", true),
+                defaultAiSetupDone = o.optBoolean("defaultAiSetupDone"),
                 onboarded = o.optBoolean("onboarded"),
             )
         } catch (_: Exception) {
@@ -86,6 +90,8 @@ object Writiq {
             .put("disabledRules", JSONArray(s.disabledRules.toList()))
             .put("ignored", JSONArray(s.ignored.toList()))
             .put("model", s.model ?: JSONObject.NULL)
+            .put("advancedAi", s.advancedAi)
+            .put("defaultAiSetupDone", s.defaultAiSetupDone)
             .put("onboarded", s.onboarded)
         prefs().edit().putString("settings", o.toString()).apply()
     }
@@ -108,8 +114,7 @@ object Writiq {
         val after = transform(before)
         _settings.value = after
         save(after)
-        val engineChanged = before.copy(ignored = emptySet(), model = null, onboarded = false) !=
-            after.copy(ignored = emptySet(), model = null, onboarded = false)
+        val engineChanged = configJson(before) != configJson(after)
         if (engineChanged) synchronized(lock) {
             if (engine != 0L) Native.engineSetConfig(engine, configJson(after))
         }

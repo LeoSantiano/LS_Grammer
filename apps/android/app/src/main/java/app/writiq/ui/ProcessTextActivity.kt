@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -88,11 +87,11 @@ private enum class QuickOverlay { Rewrite, Review }
 @Composable
 private fun QuickFix(initial: String, readOnly: Boolean, app: String?, onReplace: (String) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val colors = MaterialTheme.colorScheme
     val editor = remember { EditorState(scope, initial) }
     val settings by Writiq.settings.collectAsState()
+    val rewriteModel = if (settings.advancedAi) AiState.chosen() else null
     var overlay by remember { mutableStateOf<QuickOverlay?>(null) }
     var session by remember { mutableStateOf<RewriteSession?>(null) }
     var copied by remember { mutableStateOf(false) }
@@ -100,7 +99,7 @@ private fun QuickFix(initial: String, readOnly: Boolean, app: String?, onReplace
     LaunchedEffect(settings.variety, settings.audience, settings.strictness, settings.personalWords, settings.disabledRules, settings.ignored) {
         editor.schedule(0)
     }
-    LaunchedEffect(Unit) { AiState.refresh() }
+    LaunchedEffect(settings.advancedAi) { if (settings.advancedAi) AiState.refresh() }
 
     Box(Modifier.fillMaxSize()) {
     Sheet(onDismiss = onClose) {
@@ -133,10 +132,12 @@ private fun QuickFix(initial: String, readOnly: Boolean, app: String?, onReplace
             if (fixable > 0) FilledTonalButton(onClick = { editor.fixAll() }) { Text("Fix $fixable") }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { overlay = QuickOverlay.Rewrite }, enabled = editor.text.isNotBlank()) {
-                Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Rewrite")
+            if (rewriteModel != null) {
+                OutlinedButton(onClick = { overlay = QuickOverlay.Rewrite }, enabled = editor.text.isNotBlank()) {
+                    Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Rewrite")
+                }
             }
             Spacer(Modifier.weight(1f))
             val changed = editor.text != initial
@@ -154,29 +155,20 @@ private fun QuickFix(initial: String, readOnly: Boolean, app: String?, onReplace
     }
 
     when (overlay) {
-        QuickOverlay.Rewrite -> {
+        QuickOverlay.Rewrite -> rewriteModel?.let { model ->
             val sel = editor.value.selection
             val hasSelection = !sel.collapsed && editor.text.substring(sel.min, sel.max).isNotBlank()
             val words = if (hasSelection) editor.text.substring(sel.min, sel.max).trim().split(Regex("\\s+")).size else 0
             RewriteMenu(
                 selectionWords = words,
+                modelName = model.name,
                 onRun = { task, title ->
-                    AiState.chosen()?.let { model ->
-                        val start = if (hasSelection) sel.min else 0
-                        val end = if (hasSelection) sel.max else editor.text.length
-                        val s = RewriteSession(task, title, start, end, editor.text.substring(start, end), model)
-                        session = s
-                        s.run(scope)
-                        overlay = QuickOverlay.Review
-                    }
-                },
-                onSetUp = {
-                    context.startActivity(
-                        Intent(context, MainActivity::class.java)
-                            .putExtra(MainActivity.OPEN_SETTINGS, true)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                    )
-                    onClose()
+                    val start = if (hasSelection) sel.min else 0
+                    val end = if (hasSelection) sel.max else editor.text.length
+                    val s = RewriteSession(task, title, start, end, editor.text.substring(start, end), model)
+                    session = s
+                    s.run(scope)
+                    overlay = QuickOverlay.Review
                 },
                 onDismiss = { overlay = null },
             )

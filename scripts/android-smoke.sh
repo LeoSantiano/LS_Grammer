@@ -71,6 +71,11 @@ else
 fi
 shot 1-welcome
 screen_text 1-welcome
+if grep -Eq '^(Download|Enable Advanced AI|Set up local AI)$' "$OUT/1-welcome.txt"; then
+  fail "Onboarding prompted for AI setup"
+else
+  pass "Onboarding opens without an AI download prompt"
+fi
 
 tap "^Indian English$" && pass "Chose Indian English" || fail "Could not choose Indian English"
 tap "^Start writing$" && pass "Tapped Start writing" || fail "Could not tap Start writing"
@@ -82,12 +87,16 @@ else
 fi
 shot 2-editor
 screen_text 2-editor
-# The bottom bar must stay one line high: [x1,y1][x2,y2] of the summary and the Rewrite button.
+# The bottom bar summary must stay one line high.
 summary_box=$(python3 "$UI" "$OUT/ui.xml" bounds "suggestions?: ")
-rewrite_box=$(python3 "$UI" "$OUT/ui.xml" bounds "^Rewrite$")
 size=$(adb shell wm size | tr -d '\r' | awk '{print $NF}')
 density=$(adb shell wm density | tr -d '\r' | awk '{print $NF}')
-echo "NOTE screen $size at density $density; summary $summary_box; Rewrite button $rewrite_box" >> "$SUMMARY"
+echo "NOTE screen $size at density $density; summary $summary_box" >> "$SUMMARY"
+if grep -Eq '^(Set up local AI|Download)$' "$OUT/2-editor.txt"; then
+  fail "The editor exposed AI setup before opt-in"
+else
+  pass "The editor checks text without exposing AI setup"
+fi
 if [ -n "$summary_box" ]; then
   h=$(echo "$summary_box" | python3 -c "import re,sys; v=list(map(int,re.findall(r'\d+',sys.stdin.read()))); print(v[3]-v[1])")
   if [ "$h" -le $(( density * 80 / 160 )) ]; then pass "Bottom bar summary fits on one line (${h}px)"; else fail "Bottom bar summary is ${h}px tall"; fi
@@ -119,6 +128,11 @@ adb shell "am start -a android.intent.action.PROCESS_TEXT -t text/plain --es and
 if r=$(wait_for "suggestions?: " 30); then pass "Fix with Writiq panel checked the selected text: $(label "$r")"; else fail "Fix with Writiq panel did not check the text"; fi
 shot 5-panel
 screen_text 5-panel
+if grep -Eq '^(Set up local AI|Download)$' "$OUT/5-panel.txt"; then
+  fail "The Fix with Writiq panel exposed AI setup before opt-in"
+else
+  pass "The Fix with Writiq panel checks text without exposing AI setup"
+fi
 if tap "^Fix [0-9]+$" 5 && wait_for "^Replace$" 10 > /dev/null; then pass "Panel fixed the text and offers Replace"; else fail "Panel did not offer Replace after fixing"; fi
 shot 6-panel-fixed
 

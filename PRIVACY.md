@@ -30,8 +30,10 @@ not copied to backup services.
   check manually. Android waits at least a day between successful automatic checks. The request
   includes no writing, settings or account identifiers. GitHub can see your IP address. When you
   choose to download an update, Writiq opens its GitHub release page in your browser.
-- **AI model downloads:** when you choose *Download* for a model, Writiq fetches that file from
-  Hugging Face (huggingface.co and its download servers). As with any download, Hugging Face can
+- **AI model downloads:** on compatible Android phones, Writiq starts downloading the default
+  Advanced AI model on first launch. You can turn Advanced AI off in Settings. Writiq also fetches
+  models you choose to download from Hugging Face (huggingface.co and its download servers).
+  As with any download, Hugging Face can
   see your IP address and which file was requested. No text, settings or identifier of yours is
   sent. Before a model is used, Writiq checks the file against the fingerprint Hugging Face
   publishes for it.

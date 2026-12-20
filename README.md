@@ -102,8 +102,9 @@ is in [Quality](docs/QUALITY.md).
 
 ## Privacy
 
-Writing checks and rewrites run offline. Writiq downloads AI models from Hugging Face at your
-request and verifies their published fingerprints. The Windows and Android apps can also check
+Writing checks and rewrites run offline. On compatible Android phones, Writiq downloads the default
+Advanced AI model on first launch. You can turn Advanced AI off in Settings. Writiq verifies
+the published fingerprints of models it downloads from Hugging Face. The Windows and Android apps can also check
 GitHub for updates. There is no analytics, telemetry, account or advertising. Details: [Privacy](PRIVACY.md).
 
 ## Licence

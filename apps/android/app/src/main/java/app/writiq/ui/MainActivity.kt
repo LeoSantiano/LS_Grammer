@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     companion object {
-        /** Extra that opens Settings, used by "Fix with Writiq" to set up local AI. */
+        /** Opens Settings from the Writiq keyboard. */
         const val OPEN_SETTINGS = "app.writiq.OPEN_SETTINGS"
     }
 
@@ -82,6 +82,9 @@ class MainActivity : ComponentActivity() {
         take(intent)
         setContent {
             val settings by Writiq.settings.collectAsState()
+            val aiStatus = AiState.status
+            LaunchedEffect(settings.advancedAi) { if (settings.advancedAi) AiState.refresh() }
+            LaunchedEffect(settings.advancedAi, aiStatus) { AiState.prepareDefaultModel() }
             WritiqTheme(window, darkHeader = !settings.onboarded) {
                 if (!settings.onboarded) {
                     Onboarding { variety -> Writiq.update { it.copy(variety = variety, onboarded = true) } }
@@ -123,6 +126,7 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
     val editor = remember { EditorState(scope, Writiq.loadDraft() ?: SAMPLE_LETTER) }
     val updates = remember(context) { AndroidUpdates(context) }
     val settings by Writiq.settings.collectAsState()
+    val rewriteModel = if (settings.advancedAi) AiState.chosen() else null
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var session by remember { mutableStateOf<RewriteSession?>(null) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -133,7 +137,6 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
     var viewport by remember { mutableIntStateOf(0) }
     val padTop = with(density) { 18.dp.toPx() }
 
-    LaunchedEffect(Unit) { AiState.refresh() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { updates.check() } }
     // Re-check whenever the writer changes what Writiq should look for.
     LaunchedEffect(settings.variety, settings.audience, settings.strictness, settings.personalWords, settings.disabledRules, settings.ignored) {
@@ -219,6 +222,7 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                 }
             }
 
+            if (settings.advancedAi) DefaultAiDownloadNotice(Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
             updates.notice?.let { version -> UpdateNotice(version, onDismiss = { updates.dismiss(version) }) }
 
             Surface(
@@ -269,12 +273,14 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                         val n = editor.fixAll()
                         toast = "Fixed $n ${if (n == 1) "mistake" else "mistakes"}"
                     }) { Text("Fix $fixable") }
-                    Spacer(Modifier.width(8.dp))
                 }
-                Button(onClick = { overlay = Overlay.Rewrite }, enabled = editor.text.isNotBlank()) {
-                    Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Rewrite")
+                if (rewriteModel != null) {
+                    if (fixable > 0) Spacer(Modifier.width(8.dp))
+                    Button(onClick = { overlay = Overlay.Rewrite }, enabled = editor.text.isNotBlank()) {
+                        Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Rewrite")
+                    }
                 }
             }
         }
@@ -293,24 +299,21 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
         if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
 
         when (overlay) {
-            Overlay.Rewrite -> {
+            Overlay.Rewrite -> rewriteModel?.let { model ->
                 val sel = editor.value.selection
                 val hasSelection = !sel.collapsed && editor.text.substring(sel.min, sel.max).isNotBlank()
                 val words = if (hasSelection) editor.text.substring(sel.min, sel.max).trim().split(Regex("\\s+")).size else 0
                 RewriteMenu(
                     selectionWords = words,
+                    modelName = model.name,
                     onRun = { task, title ->
-                        val model = AiState.chosen()
-                        if (model != null) {
-                            val start = if (hasSelection) sel.min else 0
-                            val end = if (hasSelection) sel.max else editor.text.length
-                            val s = RewriteSession(task, title, start, end, editor.text.substring(start, end), model)
-                            session = s
-                            s.run(scope)
-                            overlay = Overlay.Review
-                        }
+                        val start = if (hasSelection) sel.min else 0
+                        val end = if (hasSelection) sel.max else editor.text.length
+                        val s = RewriteSession(task, title, start, end, editor.text.substring(start, end), model)
+                        session = s
+                        s.run(scope)
+                        overlay = Overlay.Review
                     },
-                    onSetUp = { overlay = Overlay.Settings },
                     onDismiss = { overlay = null },
                 )
             }
