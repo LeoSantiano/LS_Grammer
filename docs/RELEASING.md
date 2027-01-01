@@ -100,7 +100,8 @@ To let CI sign releases:
    `WRITIQ_ANDROID_KEYSTORE_BASE64` (the output of `base64 -w0 android-release.p12`),
    `WRITIQ_ANDROID_KEYSTORE_PASSWORD`, `WRITIQ_ANDROID_KEY_ALIAS` (`writiq-android`), `WRITIQ_ANDROID_KEY_PASSWORD`
    (the same as the store password).
-3. CI then signs the APK with that key.
+3. CI then signs the APK with that key. Each run also keeps a signed Writiq Preview, the build with
+   Live Suggestions, as the `android-preview` artifact. It installs beside the public app.
 
 For Google Play: register a developer account (one-time fee) and build the bundle with
 `./gradlew :app:bundlePlay`. Set up Play App Signing with the existing app signing key, so copies

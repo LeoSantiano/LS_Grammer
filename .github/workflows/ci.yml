@@ -199,9 +199,10 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/writiq.jks"
           export WRITIQ_KEYSTORE="$RUNNER_TEMP/writiq.jks"
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
+          ./gradlew --no-daemon --stacktrace assembleRelease assemblePreview 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
           version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
           cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-${version}.apk"
+          cp app/build/outputs/apk/preview/app-preview.apk "${GITHUB_WORKSPACE}/preview-${version}.apk"
       - name: Summarise the failure
         if: failure()
         run: |
@@ -213,6 +214,15 @@ jobs:
         with:
           name: writiq-android
           path: writiq-android-*.apk
+          if-no-files-found: error
+          retention-days: 30
+      # Writiq Preview, the build with Live Suggestions, for trying on a phone. It is not named
+      # writiq-* so that a draft release never picks it up.
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.key.outputs.approved == 'true' }}
+        with:
+          name: android-preview
+          path: preview-*.apk
           if-no-files-found: error
           retention-days: 30
 
