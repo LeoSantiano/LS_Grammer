@@ -19,8 +19,7 @@ public APK. Kept from this branch: models download only when asked, in a foregro
 
 **CI on 1 January 2027.** Run 53130329958 (commit `91d0f7a`) passed in full: engine, browser tests,
 Kotlin tests, native library, the Windows installers, and the app fixing text in Notepad on a
-Windows runner. Run 53132642424 repeats it for `186779e`, with the new spelling ranking; its engine,
-browser and Android jobs passed. No APK was made and the emulator test was skipped in either
+Windows runner. Run 53132642424 passed the same jobs for `186779e`, with the new spelling ranking. No APK was made and the emulator test was skipped in either
 run, because the signing key is not in the repository secrets. The CI step that builds a signed
 Preview was added afterwards and has not run.
 
