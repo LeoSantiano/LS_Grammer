@@ -11,6 +11,7 @@ use harper_core::{DictWordMetadata, Document};
 use crate::language;
 use crate::offsets::Utf16Index;
 use crate::rules::{self, Ctx};
+use crate::spelling::{self, Ranked};
 use crate::text;
 use crate::types::*;
 
@@ -78,6 +79,8 @@ pub struct Engine {
     dict: Arc<MergedDictionary>,
     linter: LintGroup,
     descriptions: HashMap<String, String>,
+    /// Misspelling → ranked corrections, valid for the current variety.
+    spellings: HashMap<String, Vec<Ranked>>,
     /// Paragraph text → analysis, valid for the current configuration.
     cache: HashMap<u64, (Vec<Candidate>, Vec<(usize, usize)>)>,
 }
@@ -103,7 +106,7 @@ impl Engine {
             .into_iter()
             .map(|(k, v)| (k.to_string(), tidy_message(v)))
             .collect();
-        Self { config, base_dict, dict, linter, descriptions, cache: HashMap::new() }
+        Self { config, base_dict, dict, linter, descriptions, spellings: HashMap::new(), cache: HashMap::new() }
     }
 
     pub fn config(&self) -> &Config {
@@ -122,6 +125,7 @@ impl Engine {
         }
         self.config = config;
         self.cache.clear();
+        self.spellings.clear();
         if linter_changed {
             self.linter = build_linter(&self.dict, &self.config);
         }
@@ -320,15 +324,32 @@ impl Engine {
             true
         });
 
-        // "delhi" means "Delhi", not "deli": a fix that only changes capitals is the likeliest one.
-        for c in cands.iter_mut().filter(|c| c.kind == "spelling") {
-            let written = chars[c.start..c.end].iter().collect::<String>().to_lowercase();
-            if let Some(i) = c.replacements.iter().position(|r| r.to_lowercase() == written) {
-                c.replacements[..=i].rotate_right(1);
-            }
-        }
+        self.rank_spellings(&mut cands, &chars);
 
         (cands, foreign)
+    }
+
+    /// Put the likeliest correction of each misspelling first, and drop "int rested" where
+    /// "interested" explains the slip better than a missing space does.
+    fn rank_spellings(&mut self, cands: &mut Vec<Candidate>, chars: &[char]) {
+        if self.spellings.len() > 4096 {
+            self.spellings.clear();
+        }
+        let dialect = self.config.variety.harper();
+        let misspelt: Vec<(usize, usize)> =
+            cands.iter().filter(|c| c.rule == "harper.SpellCheck").map(|c| (c.start, c.end)).collect();
+        for (start, end) in misspelt {
+            let word: String = chars[start..end].iter().collect();
+            let dict = &self.base_dict;
+            let ranked = self.spellings.entry(word.clone()).or_insert_with(|| spelling::suggest(&word, dict, dialect));
+            let Some(best) = ranked.first() else { continue };
+            if best.cost <= spelling::CONFIDENT {
+                cands.retain(|c| !(c.rule == "harper.SplitWords" && c.start == start && c.end == end));
+            }
+            for c in cands.iter_mut().filter(|c| c.rule == "harper.SpellCheck" && c.start == start && c.end == end) {
+                c.replacements = ranked.iter().map(|r| r.word.clone()).collect();
+            }
+        }
     }
 
     fn from_harper(&self, rule_key: &str, lint: &Lint, chars: &[char]) -> Option<Candidate> {
@@ -635,6 +656,10 @@ fn consolidate(mut cands: Vec<Candidate>, chars: &[char], utf16: &Utf16Index) ->
 fn worth_spellchecking(word: &[char], suggestions: &[String]) -> bool {
     let letters: Vec<char> = word.iter().copied().filter(|c| c.is_alphabetic()).collect();
     if letters.len() <= 1 || word.last() == Some(&'.') {
+        return false;
+    }
+    // "The dos and don'ts."
+    if matches!(word.iter().collect::<String>().to_lowercase().replace('\u{2019}', "'").as_str(), "don'ts" | "do's") {
         return false;
     }
     if word.iter().any(|c| c.is_ascii_digit() || *c == '_') {

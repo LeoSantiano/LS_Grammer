@@ -20,6 +20,7 @@ mod language;
 pub mod offsets;
 pub mod prompts;
 pub mod rules;
+mod spelling;
 pub mod text;
 pub mod types;
 mod variety;

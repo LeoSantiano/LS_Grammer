@@ -364,3 +364,62 @@ fn markdown_code_is_ignored() {
     let r = e.check("Run `recieve_msg()` now.\n\n```\nlet teh = 1;\n\nfn recieve() {}\n```\n");
     assert!(r.issues.is_empty(), "{:?}", r.issues);
 }
+
+/// Spelling slips and the word *Fix all* must put in their place: the likeliest word, not merely
+/// the closest one ("comming" is "coming", whatever else is one letter away).
+const BEST_SPELLING: &[(&str, &str, &str)] = &[
+    ("She is comming home.", "comming", "coming"),
+    ("I am writting a letter.", "writting", "writing"),
+    ("We were studing all night.", "studing", "studying"),
+    ("They are hirring new staff.", "hirring", "hiring"),
+    ("I woud like some tea.", "woud", "would"),
+    ("You shud call her.", "shud", "should"),
+    ("I think thay are late.", "thay", "they"),
+    ("The book wich you lent me is good.", "wich", "which"),
+    ("I put it over ther.", "ther", "there"),
+    ("Two docters came to see him.", "docters", "doctors"),
+    ("We need to creat a plan.", "creat", "create"),
+    ("He is intrested in music.", "intrested", "interested"),
+    ("The problem does not exsit.", "exsit", "exist"),
+    ("It is importand to rest.", "importand", "important"),
+    ("She has allready left.", "allready", "already"),
+    ("Both familes are here.", "familes", "families"),
+    ("We went togather.", "togather", "together"),
+    ("I saw ypu there.", "ypu", "you"),
+    ("This palce is nice.", "palce", "place"),
+    ("I read todays paper.", "todays", "today's"),
+    ("The temparture is high.", "temparture", "temperature"),
+    ("I will definately go.", "definately", "definitely"),
+    ("He has a good postion.", "postion", "position"),
+    ("I work with him allday.", "allday", "all day"),
+    ("I dont like it.", "dont", "don't"),
+    ("He wasent at home.", "wasent", "wasn't"),
+    ("The yong man smiled.", "yong", "young"),
+    ("I flew to delhi yesterday.", "delhi", "Delhi"),
+    ("We dealed with it.", "dealed", "dealt"),
+    ("Cars cause many pollutions.", "pollutions", "pollution"),
+];
+
+#[test]
+fn spelling_leads_with_the_likeliest_word() {
+    let mut e = engine(Variety::American, Audience::Local);
+    let mut failures = Vec::new();
+    for (text, flagged, best) in BEST_SPELLING {
+        let r = e.check(text);
+        let got = r.issues.iter().find(|i| i.original == *flagged).and_then(|i| i.replacements.first().cloned());
+        if got.as_deref() != Some(*best) {
+            failures.push(format!("{flagged:?}: wanted {best:?} first, got {got:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn spelling_never_suggests_a_swear_word() {
+    let mut e = engine(Variety::American, Audience::Local);
+    for text in ["She is comming home.", "Turn on the lihgt and shif the box.", "The fuk is here."] {
+        for i in e.check(text).issues {
+            assert!(i.replacements.iter().all(|r| !["cumming", "shit", "fuck"].contains(&r.to_lowercase().as_str())), "{i:?}");
+        }
+    }
+}

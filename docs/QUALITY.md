@@ -42,7 +42,7 @@ cargo test --release -p writiq-engine --test corpus -- --nocapture
 
 Other engine tests cover UTF-16 offsets after emoji, Markdown code being ignored, the personal
 dictionary, audience notes, the variety hint, the fact lock, word diffs and the JSON API
-(25 unit tests and 10 integration tests).
+(28 unit tests and 12 integration tests).
 
 ## False-alarm audit
 
@@ -73,7 +73,32 @@ The grammar rules added in 0.2.5 had their own audit on 1 January 2027: 226,033 
 the READMEs and API documentation of this project's Rust and JavaScript dependencies. They raised 8
 notes, 4 of them false alarms of two kinds ("it is suggested to use", "each retains"). After both
 were fixed, 4 notes remained, all real mistakes in the published text. That text is technical;
-messages and essays by learners are still to be measured. The 15-document set above was not rerun.
+learner text is measured below. The 15-document set above was not rerun.
+
+## Text by real learners
+
+Measured on 1 January 2027 with [JFLEG](https://github.com/keisks/jfleg): sentences by learners of
+English, each corrected by four people. Every correctness suggestion is applied on its own; it
+*helps* if the sentence ends up fewer words away from one of the four corrections, and *hurts* if
+it ends up further from all of them. The ranking of spelling corrections was tuned on the 754
+development sentences. The 747 test sentences were used only to measure.
+
+| Test sentences (not tuned on) | Before | After |
+| --- | --- | --- |
+| First suggestions that help | 431 | 501 |
+| That change nothing either way | 161 | 111 |
+| That hurt | 36 | 16 |
+| Word edits still needed after *Fix all* (1,676 before it) | 1,341 | 1,259 |
+
+*Fix all* therefore closes about a quarter of the distance to a human correction; the rest is
+mostly articles, prepositions, tense and wording. The corpus is licensed for non-commercial use, so it is not in this
+repository and no test sentence comes from it.
+
+```sh
+python3 scripts/learner-eval.py path/to/jfleg/dev target/release/writiq rules
+```
+
+On 88,534 words of Rust package READMEs the same change lowered suggestions from 1,469 to 1,414.
 
 ## Speed
 

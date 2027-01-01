@@ -11,6 +11,7 @@ notices are reproduced or referenced as the licences require. Full machine-reada
 | Component | Used for | Licence | Copyright |
 | --- | --- | --- | --- |
 | [Harper](https://github.com/automattic/harper) (`harper-core`, `harper-brill`, `harper-pos-utils` 3.2.0), including its bundled dictionary | Grammar and spelling core | Apache-2.0 | Automattic and the Harper contributors |
+| [SCOWL](http://wordlist.aspell.net/) word levels 10, 20 and 35, taken from [`wordlist-english`](https://github.com/jacksonrayhamilton/wordlist-english) 1.2.1 | How common a word is, for ranking spelling corrections | SCOWL licence (permissive); full text in [`third_party/SCOWL-COPYRIGHT.txt`](third_party/SCOWL-COPYRIGHT.txt) | Kevin Atkinson and others; packaging MIT, Jackson Ray Hamilton |
 | [llama.cpp and ggml](https://github.com/ggml-org/llama.cpp), built through [`llama-cpp-2`](https://github.com/utilityai/llama-cpp-rs) 0.1.161 | Running local AI models | MIT (llama.cpp); MIT or Apache-2.0 (bindings) | The ggml authors; the llama-cpp-rs contributors |
 | [Tauri](https://tauri.app) 2 and its plugins | The Windows app | Apache-2.0 or MIT | The Tauri Programme within The Commons Conservancy |
 | [Svelte](https://svelte.dev) 5 | Writing app interface | MIT | Svelte contributors |

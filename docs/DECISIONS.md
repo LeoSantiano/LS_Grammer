@@ -61,6 +61,13 @@ engine converts once, so an emoji early in a message never shifts an underline.
 **Paragraph caching.** Only edited paragraphs are re-checked, so typing in a long document stays
 in the low milliseconds.
 
+**The first spelling suggestion is ranked by Writiq, not by edit distance alone.** *Fix all*, the
+Android spell checker and the keyboard all use the first suggestion, and Harper's order put
+"cumming" before "coming". `spelling.rs` weighs how natural the slip is against how common the word
+is, and never offers swear words. Frequency counts would rank better than SCOWL's three levels, but
+the good lists carry share-alike or unclear terms; SCOWL may be shipped freely. Cost: 0.4 MB of
+word list in every build (about 0.1 MB compressed).
+
 ## Local AI
 
 **llama.cpp with Qwen3.5 models in GGUF Q4_K_M.** llama.cpp is MIT-licensed, runs well on CPUs,
