@@ -12,7 +12,7 @@ public APK. Kept from this branch: models download only when asked, in a foregro
 | Change in 0.2.5 | Evidence | Still open |
 | --- | --- | --- |
 | Grammar rules for number, agreement, verb form, questions and confused words; harmful first fixes removed | Engine: 28 unit and 12 integration tests; audit in [Quality](QUALITY.md). Studio 7 of 7 and extension 6 of 6 in Chromium 1248 on Windows | Articles, prepositions and tense, where learners' remaining mistakes are |
-| Spelling corrections ranked by how natural the slip is and how common the word is ("comming" → "coming", "intrested" → "interested") | On 747 learner sentences not used for tuning: helpful first fixes 431 → 501, harmful 36 → 16 ([Quality](QUALITY.md)) | |
+| Spelling corrections ranked by how natural the slip is and how common the word is ("comming" → "coming", "intrested" → "interested") | On 747 learner sentences not used for tuning: helpful first fixes 431 → 502, harmful 36 → 15 ([Quality](QUALITY.md)) | |
 | Live Suggestions: re-read, read-back, formatting and selection kept, off per app | Unit tests only | **Never run on a device in this form** |
 | Only the approved Android key can sign | Gradle accepts the approved certificate and stops on a mismatch; release, Preview and Play package certificates checked with `apksigner` and `keytool` | CI needs the key in its secrets |
 | Public APK without Accessibility; Preview and Play with it | Manifests of the built packages | Google Play review |

@@ -136,6 +136,8 @@ fn never_leads_with_a_harmful_fix() {
         ("We bought new furnitures.", "furniture's"),
         ("I live in delhi.", "deli"),
         ("Where you are going matters.", "Were"),
+        ("I want be a doctor.", "won't be"),
+        ("Please send it today..", "..."),
     ] {
         for i in e.check(text).issues {
             assert_ne!(i.replacements.first().map(String::as_str), Some(bad), "{text:?}");

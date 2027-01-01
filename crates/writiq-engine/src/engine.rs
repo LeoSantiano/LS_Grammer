@@ -325,6 +325,18 @@ impl Engine {
         });
 
         self.rank_spellings(&mut cands, &chars);
+        for c in &mut cands {
+            match c.rule.as_str() {
+                // "I want be a doctor" is missing "to"; "won't be" would reverse the meaning.
+                "harper.WantBe" => c.replacements.sort_by_key(|r| !r.ends_with("to be")),
+                // Two dots that end a sentence are a full stop typed twice.
+                "harper.EllipsisLength" if chars[c.start..c.end] == ['.', '.'] && ends_sentence(&chars, c.end) => {
+                    c.replacements = vec![".".into(), "...".into()];
+                    c.message = "One full stop ends a sentence; an ellipsis has three dots.".into();
+                }
+                _ => {}
+            }
+        }
 
         (cands, foreign)
     }
@@ -698,6 +710,11 @@ fn followed_by_subject_and_be(toks: &[text::Tok], end: usize) -> bool {
     let mut next = toks.iter().filter(|t| t.start >= end && t.kind != text::TokKind::Space);
     next.next().is_some_and(|t| t.is_any(&["i", "you", "he", "she", "it", "we", "they"]))
         && next.next().is_some_and(|t| t.is_any(&["am", "is", "are", "was", "were"]))
+}
+
+/// Whether nothing, or a new sentence, follows `end`.
+fn ends_sentence(chars: &[char], end: usize) -> bool {
+    chars[end..].iter().find(|c| !c.is_whitespace()).is_none_or(|c| c.is_uppercase())
 }
 
 fn quotes_balanced(chars: &[char]) -> bool {

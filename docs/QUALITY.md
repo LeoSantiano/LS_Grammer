@@ -85,10 +85,10 @@ development sentences. The 747 test sentences were used only to measure.
 
 | Test sentences (not tuned on) | Before | After |
 | --- | --- | --- |
-| First suggestions that help | 431 | 501 |
+| First suggestions that help | 431 | 502 |
 | That change nothing either way | 161 | 111 |
-| That hurt | 36 | 16 |
-| Word edits still needed after *Fix all* (1,676 before it) | 1,341 | 1,259 |
+| That hurt | 36 | 15 |
+| Word edits still needed after *Fix all* (1,676 before it) | 1,341 | 1,257 |
 
 *Fix all* therefore closes about a quarter of the distance to a human correction; the rest is
 mostly articles, prepositions, tense and wording. The corpus is licensed for non-commercial use, so it is not in this
