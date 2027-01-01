@@ -1,6 +1,34 @@
 # Status
 
-Where Writiq stands at version 0.2.0 (redesign branch `claude/writiq-redesign`): what exists, what has been verified and how, and what is
+## Current: 0.2.5 in development (1 January 2027)
+
+**What is released.** Windows 0.2.1 and Android 0.2.4 are public on GitHub. Nothing from 0.2.5 is.
+
+**Two lines of work were joined.** `chore/local-release-signing` held Live Suggestions and background
+model downloads, but had split off before Android 0.2.1 to 0.2.4 were published. It is now merged
+with `v0.2.4`. Kept from 0.2.4: the verified in-app updater, and no Accessibility service in the
+public APK. Kept from this branch: models download only when asked, in a foreground service.
+
+| Change in 0.2.5 | Evidence | Still open |
+| --- | --- | --- |
+| Grammar rules for number, agreement, verb form, questions and confused words; harmful first fixes removed | Engine: 25 unit and 10 integration tests; audit in [Quality](QUALITY.md). Studio 7 of 7 and extension 6 of 6 in Chromium 1248 on Windows | Text by real learners |
+| Live Suggestions: re-read, read-back, formatting and selection kept, off per app | Unit tests only | **Never run on a device in this form** |
+| Only the approved Android key can sign | Gradle accepts the approved certificate and stops on a mismatch; release, Preview and Play package certificates checked with `apksigner` and `keytool` | CI needs the key in its secrets |
+| Public APK without Accessibility; Preview and Play with it | Manifests of the built packages | Google Play review |
+
+**The Android packages built locally on this date contain the older 0.2.x engine.** There is no
+Android NDK on that machine, so they prove packaging and signing only. Do not distribute them: build
+from CI's `android-native-libraries` artifact or with the NDK first.
+
+**Needs the product owner:** the four Android signing secrets in GitHub (see
+[Releasing](RELEASING.md)), and a phone connected for the Live Suggestions checks in
+[the handoff](OPUS_HANDOFF.md), section 5.
+
+Everything below is the record for 0.2.0 and the 0.2.2 Preview, kept as history.
+
+## Version 0.2.0
+
+Where Writiq stood at version 0.2.0 (redesign branch `claude/writiq-redesign`): what exists, what has been verified and how, and what is
 still open. Terms used below:
 
 - **Built:** the code exists and compiles into the product.

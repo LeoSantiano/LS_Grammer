@@ -111,8 +111,7 @@ object Writiq {
         val after = transform(before)
         _settings.value = after
         save(after)
-        val engineChanged = before.copy(ignored = emptySet(), model = null, advancedAi = false, onboarded = false) !=
-            after.copy(ignored = emptySet(), model = null, advancedAi = false, onboarded = false)
+        val engineChanged = configJson(before) != configJson(after)
         if (engineChanged) synchronized(lock) {
             if (engine != 0L) Native.engineSetConfig(engine, configJson(after))
         }

@@ -38,6 +38,7 @@ internal class SuggestionPopup(private val context: Context) {
         issue: Issue?,
         onToggle: () -> Unit,
         onDismiss: () -> Unit,
+        onBlockApp: () -> Unit,
         onApply: () -> Unit,
     ) {
         val margin = dp(12)
@@ -52,7 +53,7 @@ internal class SuggestionPopup(private val context: Context) {
         val panel = existing ?: if (issue == null) {
             action(if (count == 1) "Writiq · 1 suggestion" else "Writiq · $count suggestions", true, onToggle)
         } else {
-            review(count, issue, onToggle, onDismiss, onApply)
+            review(count, issue, onToggle, onDismiss, onBlockApp, onApply)
         }
 
         panel.measure(
@@ -93,7 +94,7 @@ internal class SuggestionPopup(private val context: Context) {
         }
     }
 
-    private fun review(count: Int, issue: Issue, onToggle: () -> Unit, onDismiss: () -> Unit, onApply: () -> Unit): View {
+    private fun review(count: Int, issue: Issue, onToggle: () -> Unit, onDismiss: () -> Unit, onBlockApp: () -> Unit, onApply: () -> Unit): View {
         val palette = colors
         val header = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -102,7 +103,9 @@ internal class SuggestionPopup(private val context: Context) {
             addView(action("Close", false, onToggle))
         }
         val actions = LinearLayout(context).apply {
-            gravity = Gravity.END
+            gravity = Gravity.CENTER_VERTICAL
+            addView(action("Off in this app", false, onBlockApp))
+            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             addView(action("Skip", false, onDismiss))
             addView(action("Apply", true, onApply))
         }

@@ -18,15 +18,21 @@ comparison has been run, so none is claimed.
 
 `crates/writiq-engine/tests/corpus.rs` holds two lists that every change must pass:
 
-- **Must catch:** 31 sentences with a real mistake and the fix Writiq must offer (for example
+- **Must catch:** 80 sentences with a real mistake and the fix Writiq must offer (for example
   "I am knowing Python" → "know", "suggested me to apply" → "suggested that I apply", "you're
   quick reply" → "your").
 - **Must accept:** 24 correct sentences that a naive checker would flag: names from many
   cultures, British spellings under British English, "do the needful" and "preponed" under Indian
   English, romanised Hindi, stative verbs used correctly ("She is having lunch"), technical
   vocabulary, sign-offs followed by names.
+- **Look-alikes:** 96 correct sentences that sit next to the patterns the grammar rules search for
+  ("These days are long", "I suggest that my brother work in a bank", "It is suggested to use…").
 
-Current result: **31 of 31 caught, 0 of 24 flagged.** These sentences were written alongside the
+Two more tests protect *Fix all*, which applies the first fix everywhere: fixing every must-catch
+sentence and checking again must change nothing more, and fixes known to change the meaning
+("informations" → "deformations", "delhi" → "deli") must never come first.
+
+Current result: **80 of 80 caught, 0 of 24 and 0 of 96 flagged.** These sentences were written alongside the
 rules, so they show that known cases keep working. They are not an independent measure of
 real-world accuracy.
 
@@ -36,7 +42,7 @@ cargo test --release -p writiq-engine --test corpus -- --nocapture
 
 Other engine tests cover UTF-16 offsets after emoji, Markdown code being ignored, the personal
 dictionary, audience notes, the variety hint, the fact lock, word diffs and the JSON API
-(25 unit tests and 7 integration tests).
+(25 unit tests and 10 integration tests).
 
 ## False-alarm audit
 
@@ -62,6 +68,12 @@ the latest round of rule work.
 ```sh
 cargo run --release -p writiq-cli -- audit path/to/*.md path/to/*.txt
 ```
+
+The grammar rules added in 0.2.5 had their own audit on 1 January 2027: 226,033 words of prose from
+the READMEs and API documentation of this project's Rust and JavaScript dependencies. They raised 8
+notes, 4 of them false alarms of two kinds ("it is suggested to use", "each retains"). After both
+were fixed, 4 notes remained, all real mistakes in the published text. That text is technical;
+messages and essays by learners are still to be measured. The 15-document set above was not rerun.
 
 ## Speed
 

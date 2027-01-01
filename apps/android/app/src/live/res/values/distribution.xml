@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="live_suggestions_available">true</bool>
+    <bool name="updates_from_github">false</bool>
+    <string name="live_suggestions_description">Checks the focused text field on your device while you type in supported apps. Writiq changes text only when you apply a suggestion.</string>
+</resources>

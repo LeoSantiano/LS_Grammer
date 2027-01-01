@@ -4,8 +4,10 @@ import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -52,6 +54,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -122,12 +125,20 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
     val colors = MaterialTheme.colorScheme
     val editor = remember { EditorState(scope, Writiq.loadDraft() ?: SAMPLE_LETTER) }
     val updates = remember(context) { AndroidUpdates(context) }
+    val installPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        updates.permissionReturned(context)
+    }
+    val requestUpdate: (String) -> Unit = { version ->
+        scope.launch {
+            if (updates.download(version)) updates.install(context) { installPermission.launch(it) }
+        }
+    }
     val settings by Writiq.settings.collectAsState()
     val rewriteModel = if (settings.advancedAi) AiState.chosen() else null
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var session by remember { mutableStateOf<RewriteSession?>(null) }
     var moreOpen by remember { mutableStateOf(false) }
-    var liveSetup by remember { mutableStateOf(false) }
+    val liveAvailable = booleanResource(R.bool.live_suggestions_available)
     var toast by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
@@ -212,15 +223,17 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                             moreOpen = false
                             editor.setText(SAMPLE_LETTER, "Sample letter")
                         })
-                        DropdownMenuItem(text = { Text("Live suggestions in other apps") }, onClick = {
+                        if (liveAvailable) DropdownMenuItem(text = { Text("Live suggestions in other apps") }, onClick = {
                             moreOpen = false
-                            liveSetup = true
+                            openLiveSuggestionsSetup(context)
                         })
                     }
                 }
             }
 
-            updates.notice?.let { version -> UpdateNotice(version, onDismiss = { updates.dismiss(version) }) }
+            updates.notice?.let { version ->
+                UpdateNotice(updates, version, onDismiss = { updates.dismiss(version) }, onUpdate = requestUpdate)
+            }
 
             Surface(
                 modifier = Modifier
@@ -293,8 +306,6 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
             }
         }
 
-        if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
-
         when (overlay) {
             Overlay.Rewrite -> rewriteModel?.let { model ->
                 val sel = editor.value.selection
@@ -334,7 +345,7 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                     onClose = { overlay = null },
                 )
             }
-            Overlay.Settings -> SettingsPage(updates) { overlay = null }
+            Overlay.Settings -> SettingsPage(updates, requestUpdate) { overlay = null }
             null -> Unit
         }
     }

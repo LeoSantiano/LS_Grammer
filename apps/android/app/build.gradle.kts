@@ -1,3 +1,5 @@
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -30,14 +32,15 @@ val localPassword = if (localSigning) {
 
 android {
     namespace = "app.writiq"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.writiq"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.2"
+        // 0.2.4 (6) is the published APK; 7 was used for a local Play bundle.
+        versionCode = 8
+        versionName = "0.2.5"
         // 32-bit Arm covers Android Go and older budget phones; it ships without local AI.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -61,19 +64,37 @@ android {
     }
 
     buildTypes {
+        // Every build type uses Writiq's approved key or none at all: see AGENTS.md. Packaging stops
+        // in verifySigningIdentity below when the key is missing or is not the approved one.
+        val approved = signingConfigs.findByName("release")
+        debug { signingConfig = approved }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Without the release key (local builds, forks) the APK is signed with the debug key so
-            // it still installs for testing. Store releases are always signed with the release key.
-            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
+            signingConfig = approved
         }
         create("preview") {
             initWith(getByName("release"))
             applicationIdSuffix = ".preview"
             matchingFallbacks += listOf("release")
         }
+        // Google Play: updates come from the store, and Live Suggestions is available.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+        }
+    }
+
+    // Live Suggestions needs an Accessibility service. Play Protect blocks web installs that declare
+    // one, so it is compiled only into the Preview and Play builds, never the public APK.
+    listOf("preview", "play").forEach { name ->
+        sourceSets.getByName(name) {
+            java.srcDir("src/live/java")
+            res.srcDir("src/live/res")
+            manifest.srcFile("src/live/AndroidManifest.xml")
+        }
+        sourceSets.getByName("test${name.replaceFirstChar(Char::uppercase)}").java.srcDir("src/testLive/java")
     }
 
     compileOptions {
@@ -91,6 +112,42 @@ android {
             }
         }
     }
+}
+
+androidComponents.beforeVariants(androidComponents.selector().withBuildType("play")) {
+    (it as com.android.build.api.variant.GeneratesApkBuilder).targetSdk = 36
+}
+
+/** The SHA-256 of the certificate on every published Writiq APK. Android only accepts updates signed with it. */
+val approvedCertificate = "04bf30e7a34a3546fb30c591c4dc3a80ca09126530fba7bc3807180d606c1524"
+
+val verifySigningIdentity = tasks.register("verifySigningIdentity") {
+    description = "Stops packaging unless Writiq's approved Android signing key is configured."
+    val config = android.signingConfigs.findByName("release")
+    val store = config?.storeFile
+    val type = config?.storeType ?: KeyStore.getDefaultType()
+    val password = config?.storePassword
+    val alias = config?.keyAlias
+    val expected = approvedCertificate
+    doLast {
+        if (store == null) {
+            throw GradleException(
+                "Writiq's approved Android signing key is not available, so no APK or bundle was made. " +
+                    "Set WRITIQ_SIGNING_DIR or WRITIQ_KEYSTORE; do not create another key (see AGENTS.md).",
+            )
+        }
+        val keys = KeyStore.getInstance(type)
+        store.inputStream().use { keys.load(it, password?.toCharArray()) }
+        val certificate = keys.getCertificate(alias) ?: throw GradleException("The signing key store has no entry for the configured alias.")
+        val actual = MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString("") { "%02x".format(it) }
+        if (actual != expected) {
+            throw GradleException("The configured key is not Writiq's approved Android key (certificate SHA-256 $actual). Nothing was signed.")
+        }
+    }
+}
+// Covers package<Variant>, package<Variant>Bundle and sign<Variant>Bundle.
+tasks.matching { it.name.matches(Regex("(package|sign)(Debug|Release|Preview|Play)(Bundle)?")) }.configureEach {
+    dependsOn(verifySigningIdentity)
 }
 
 dependencies {

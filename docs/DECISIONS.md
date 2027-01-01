@@ -48,7 +48,8 @@ everywhere and one place to fix mistakes.
 | A neural grammar model only | Strong on fluent rewrites, but slow on CPUs, unpredictable, and hard to explain. Kept for rewriting, not for underlines. |
 | **Harper** (chosen) | Rust, Apache-2.0, checks a page in milliseconds, compiles to WebAssembly, small dictionary. Its gaps (fewer rules, American defaults) are filled by Writiq's layers. |
 
-Writiq's layers on Harper (in `crates/writiq-engine/src/rules`): learner patterns common in
+Writiq's layers on Harper (in `crates/writiq-engine/src/rules`): number, agreement, verb form and
+question order (`grammar.rs`), learner patterns common in
 second-language English (stative progressives, "suggest someone to", "your/you're"), wordy
 phrases, regional expressions with their home varieties, sentence-length and passive-voice
 clarity, and the filters for names and other languages. Harper is pinned to an exact version so
@@ -68,7 +69,8 @@ instructions well in non-thinking mode. The 2B model is recommended where memory
 the 0.8B model suits 4 GB phones. Gemma was left out because its chat format and file names
 could not be verified from this environment, and an unverified model is worse than no model.
 
-**Nothing is bundled; models download on request and are verified.** Bundling a model would make
+**Nothing is bundled; models download on request and are verified.** (Android 0.2.2 to 0.2.4 started
+a 1.2 GB download on first launch; 0.2.5 goes back to asking.) Bundling a model would make
 every installer a gigabyte or more for a feature some people will never use. Downloads come from
 a pinned revision on Hugging Face, resume after interruption, and are checked against the SHA-256
 that Hugging Face publishes for that file before Writiq will load them.
@@ -107,8 +109,16 @@ clipboard chip); fields that ask for no personalised learning (incognito tabs) a
 from; learned words stay in private app storage and can be cleared. It is built from plain
 Android views rather than Compose, because an input method has no activity lifecycle and every
 key needs to be a real, labelled view for TalkBack. `PROCESS_TEXT` remains the way to fix
-selected text with any keyboard. An accessibility-service overlay is still rejected: Google Play
-restricts that permission to accessibility tools, and it would read everything on screen.
+selected text with any keyboard.
+
+**Live Suggestions: an optional Accessibility service, in the Play and Preview builds only.**
+*Revised in 0.2.5; earlier versions rejected it outright.* It shows corrections over whatever keyboard
+the writer already uses. Version 0.2.4 removed it from the public APK because Play Protect blocked
+web installs that declared one, so the code lives in `src/live` and the public APK never contains it.
+It reads only the focused field, after consent, and can be turned off per app. Accessibility can only
+replace a field's whole text as plain text, so Writiq re-reads the field just before the change,
+reads it back afterwards, and for formatted text selects the words for *Fix with Writiq* instead of
+erasing the formatting. Google Play reviews this use of the permission and may refuse it.
 
 **Browser extension: WebAssembly engine in the service worker, drawing in a closed-off layer.**
 Underlines are drawn in a shadow-DOM overlay positioned over the field; the page's own DOM is

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The public APK updates itself from GitHub and has no Accessibility service, because Play
+         Protect blocks web installs that declare one. src/live overrides both values. -->
+    <bool name="live_suggestions_available">false</bool>
+    <bool name="updates_from_github">true</bool>
+</resources>

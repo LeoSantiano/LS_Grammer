@@ -23,4 +23,13 @@ class AndroidUpdatesTest {
     fun requiresTheAndroidArtifactForThatRelease() {
         assertNull(newerAndroidVersion("0.3.0", "v0.4.0", listOf("writiq-android-0.3.0.apk", "Writiq_0.4.0_x64-setup.exe")))
     }
+
+    @Test
+    fun requiresAReleaseChecksumAndExpectedSizeBeforeDownloading() {
+        val checksum = "a".repeat(64)
+        assertEquals(AndroidUpdate("0.4.0", 59_000_000, checksum), verifiedAndroidUpdate("0.4.0", 59_000_000, "sha256:$checksum"))
+        assertNull(verifiedAndroidUpdate("0.4.0", 59_000_000, ""))
+        assertNull(verifiedAndroidUpdate("0.4.0", 59_000_000, "sha256:invalid"))
+        assertNull(verifiedAndroidUpdate("0.4.0", 0, "sha256:$checksum"))
+    }
 }

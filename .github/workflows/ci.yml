@@ -121,6 +121,8 @@ jobs:
   android:
     name: Android app (APK)
     runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.key.outputs.approved }}
     env:
       # Arm dot-product kernels make quantised models several times faster; phones without them
       # are detected at run time and keep full checking without local AI.
@@ -128,26 +130,35 @@ jobs:
       ANDROID_API_LEVEL: '26'
     steps:
       - uses: actions/checkout@v4
-      - name: Require an upgrade-compatible Android key for release drafts
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release }}
+      # AGENTS.md: an APK is signed with Writiq's approved key or not made at all. Without the key,
+      # this job still compiles, tests and builds the native library, and the emulator job is skipped.
+      - name: Look for the approved Android signing key
+        id: key
         env:
-          HAS_RELEASE_KEY: ${{ secrets.WRITIQ_ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_KEY: ${{ secrets.WRITIQ_ANDROID_KEYSTORE_BASE64 != '' }}
+          DRAFT_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release }}
         run: |
-          if [ "$HAS_RELEASE_KEY" != 'true' ]; then
-            echo "::error::Configure the Android release key before preparing a release. A test-signed APK cannot update installed release builds."
-            exit 1
+          echo "approved=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != 'true' ]; then
+            if [ "$DRAFT_RELEASE" = 'true' ]; then
+              echo "::error::Add the approved Android signing key to the repository secrets before preparing a release."
+              exit 1
+            fi
+            echo "::warning title=No APK::The approved Android signing key is not in the repository secrets, so no APK is built and the emulator test is skipped."
           fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile the Kotlin app (fast feedback before the native build)
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"'
+      - name: Compile and unit-test the Kotlin app (fast feedback before the native build)
         working-directory: apps/android
         run: |
           echo "::add-matcher::${GITHUB_WORKSPACE}/.github/matchers/kotlin.json"
           set -o pipefail
-          ./gradlew --no-daemon :app:compileReleaseKotlin 2>&1 | tee "${GITHUB_WORKSPACE}/gradle-kotlin.log"
+          ./gradlew --no-daemon :app:testReleaseUnitTest :app:testPreviewUnitTest 2>&1 | tee "${GITHUB_WORKSPACE}/gradle-kotlin.log"
       - uses: dtolnay/rust-toolchain@stable
         if: ${{ !cancelled() }}
         with:
@@ -169,7 +180,15 @@ jobs:
           cargo ndk -t arm64-v8a -t x86_64 -P 26 -o apps/android/app/src/main/jniLibs build --release -p writiq-android 2>&1 | tee cargo-ndk.log
           cargo ndk -t armeabi-v7a -P 26 -o apps/android/app/src/main/jniLibs build --release -p writiq-android --no-default-features 2>&1 | tee -a cargo-ndk.log
           ls -la apps/android/app/src/main/jniLibs/*
-      - name: Build the APK
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: android-native-libraries
+          path: apps/android/app/src/main/jniLibs
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build the APK with the approved key
+        if: ${{ steps.key.outputs.approved == 'true' }}
         working-directory: apps/android
         env:
           KEYSTORE_BASE64: ${{ secrets.WRITIQ_ANDROID_KEYSTORE_BASE64 }}
@@ -177,15 +196,10 @@ jobs:
           WRITIQ_KEY_ALIAS: ${{ secrets.WRITIQ_ANDROID_KEY_ALIAS }}
           WRITIQ_KEY_PASSWORD: ${{ secrets.WRITIQ_ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/writiq.jks"
-            export WRITIQ_KEYSTORE="$RUNNER_TEMP/writiq.jks"
-            echo "Signing with the release key."
-          else
-            echo "::notice title=Test signing::No release key configured; the APK is signed with a temporary test key."
-          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/writiq.jks"
+          export WRITIQ_KEYSTORE="$RUNNER_TEMP/writiq.jks"
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace testReleaseUnitTest assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
+          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee "${GITHUB_WORKSPACE}/gradle.log"
           version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
           cp app/build/outputs/apk/release/app-release.apk "${GITHUB_WORKSPACE}/writiq-android-${version}.apk"
       - name: Summarise the failure
@@ -195,6 +209,7 @@ jobs:
           scripts/ci-log-summary.sh "Rust for Android" cargo-ndk.log
           scripts/ci-log-summary.sh "Gradle" gradle.log
       - uses: actions/upload-artifact@v4
+        if: ${{ steps.key.outputs.approved == 'true' }}
         with:
           name: writiq-android
           path: writiq-android-*.apk
@@ -204,6 +219,7 @@ jobs:
   android-device:
     name: Android app on an emulator
     needs: android
+    if: ${{ needs.android.outputs.signed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -42,10 +42,218 @@ const MUST_CATCH: &[(&str, &str, &str)] = &[
     ("Myself Priya from Pune.", "Myself", "I am"),
     ("Me and him went to the market.", "Me and him", "He and I"),
     ("Despite of the rain, we went out.", "Despite of", "Despite"),
+    // Number, agreement and verb form (Writiq grammar rules)
+    ("Please send me the informations.", "informations", "information"),
+    ("He gave me many advices.", "many advices", "a lot of advice"),
+    ("We bought new furnitures.", "furnitures", "furniture"),
+    ("I need an advice.", "an advice", "some advice"),
+    ("The news are good.", "are", "is"),
+    ("Each students must register.", "students", "student"),
+    ("Every employees should come.", "employees", "employee"),
+    ("One of my friend is coming.", "friend", "friends"),
+    ("These book is mine.", "These book", "This book"),
+    ("This books are mine.", "This books", "These books"),
+    ("The boys is playing.", "is", "are"),
+    ("The results was good.", "was", "were"),
+    ("My brother work in a bank.", "work", "works"),
+    ("There is many people.", "is", "are"),
+    ("There are a problem.", "are", "is"),
+    ("She must to go.", "must to go", "must go"),
+    ("You should to call him.", "should to call", "should call"),
+    ("He can speaks English.", "speaks", "speak"),
+    ("She will went home.", "went", "go"),
+    ("I used to went there.", "went", "go"),
+    ("I want to went home.", "went", "go"),
+    ("I seen him yesterday.", "seen", "saw"),
+    ("He done his work.", "done", "did"),
+    ("He made me to wait.", "me to wait", "me wait"),
+    ("I look forward to meet you.", "meet", "meeting"),
+    ("He suggested to go there.", "to go", "going"),
+    ("He told that he will come.", "told", "said"),
+    ("He said me that he is busy.", "said", "told"),
+    ("He is senior than me.", "than", "to"),
+    ("I prefer tea than coffee.", "than", "to"),
+    ("I am going to home.", "to home", "home"),
+    ("I came by walk.", "by walk", "on foot"),
+    ("Although it was raining, but we went out.", ", but", ","),
+    ("Between you and I, it is fine.", "you and I", "you and me"),
+    ("I and my friend went there.", "I and my friend", "My friend and I"),
+    ("Me and my friend are coming.", "Me and my friend", "My friend and I"),
+    ("He is more better than me.", "more better", "better"),
+    // Questions
+    ("What you are doing?", "What you are", "What are you"),
+    ("Where you are going?", "Where you are", "Where are you"),
+    ("Why you did not come?", "Why you did", "Why did you"),
+    ("Can you tell me where is the station?", "is the station", "the station is"),
+    ("How are you.", ".", "?"),
+    // Confusables
+    ("Your welcome.", "Your", "You're"),
+    ("Who's book is this?", "Who's", "Whose"),
+    ("The affect of rain is bad.", "affect", "effect"),
+    ("He excepted the offer.", "excepted", "accepted"),
+    ("Lets go home.", "Lets", "Let's"),
+    ("I went to delhi yesterday.", "delhi", "Delhi"),
+    ("See you on monday.", "monday", "Monday"),
     // Wordiness and redundancy (Balanced)
     ("Due to the fact that it rained, we stayed in.", "Due to the fact that", "Because"),
     ("We returned back home.", "returned back", "returned"),
     ("We will meet in the near future.", "in the near future", "soon"),
+];
+
+/// Fix all applies the first correction everywhere. After it, nothing should be left to correct:
+/// a fix that creates a new mistake is worse than no fix.
+#[test]
+fn fixed_text_stays_fixed() {
+    let mut e = engine(Variety::American, Audience::Local);
+    let mut failures = Vec::new();
+    for (text, _, _) in MUST_CATCH {
+        let fix = |text: &str, e: &mut Engine| {
+            let mut units: Vec<u16> = text.encode_utf16().collect();
+            for i in e.check(text).issues.iter().rev().filter(|i| i.category == writiq_engine::Category::Correctness) {
+                if let Some(r) = i.replacements.first() {
+                    units.splice(i.start..i.end, r.encode_utf16());
+                }
+            }
+            String::from_utf16(&units).unwrap()
+        };
+        let once = fix(text, &mut e);
+        let twice = fix(&once, &mut e);
+        if once != twice {
+            failures.push(format!("{text:?} → {once:?} → {twice:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "not stable:\n{}", failures.join("\n"));
+}
+
+/// Fixes that would change the writer's meaning. They must never be offered first, because Fix all
+/// applies the first one.
+#[test]
+fn never_leads_with_a_harmful_fix() {
+    let mut e = engine(Variety::Indian, Audience::Local);
+    for (text, bad) in [
+        ("The informations is wrong.", "deformations"),
+        ("He gave me many advices.", "adv ices"),
+        ("We bought new furnitures.", "furniture's"),
+        ("I live in delhi.", "deli"),
+        ("Where you are going matters.", "Were"),
+    ] {
+        for i in e.check(text).issues {
+            assert_ne!(i.replacements.first().map(String::as_str), Some(bad), "{text:?}");
+        }
+    }
+}
+
+/// Correct sentences that sit right next to the patterns the grammar rules look for.
+#[test]
+fn grammar_rules_leave_lookalikes_alone() {
+    let mut e = engine(Variety::American, Audience::Local);
+    let mut failures = Vec::new();
+    for text in LOOKALIKES {
+        let hits: Vec<_> = e.check(text).issues.into_iter().filter(|i| i.rule.starts_with("writiq.")).map(|i| (i.original, i.rule)).collect();
+        if !hits.is_empty() {
+            failures.push(format!("{text:?}: {hits:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "false alarms:\n{}", failures.join("\n"));
+}
+
+const LOOKALIKES: &[&str] = &[
+    "Ask at an information desk.",
+    "She writes an advice column.",
+    "He is a software engineer with a hardware background.",
+    "The pieces of information are stored here.",
+    "The news is good and the series is long.",
+    "The United States is large.",
+    "The Simpsons is a television series.",
+    "The physics is simple.",
+    "The ethics is clear to me.",
+    "Each of the students must register.",
+    "Every two weeks we meet.",
+    "Every sports event was cancelled.",
+    "They know each others work.",
+    "One of my family members is here.",
+    "One of my favourite songs is playing.",
+    "One of our staff is away.",
+    "These days are long.",
+    "These sheep are mine.",
+    "This means we are late.",
+    "This is mine.",
+    "The list of names is long.",
+    "The boy with the dogs is here.",
+    "What the boys is to him, I do not know.",
+    "I suggest that my brother work in a bank.",
+    "My brother and sister work in a bank.",
+    "My work is done.",
+    "My company needs help.",
+    "There is a lot of people outside.",
+    "There are a few problems.",
+    "There are a number of reasons.",
+    "There are a great many reasons.",
+    "This film is a must to see.",
+    "He has the will to live.",
+    "The might to rule is theirs.",
+    "He can always help.",
+    "It may sometimes rain.",
+    "I have seen him, and he has done his work.",
+    "Never have I seen such a thing.",
+    "Had he done his work, he would have passed.",
+    "Is he done with it?",
+    "It was the best film I had ever seen.",
+    "He was made to wait.",
+    "She made them to order.",
+    "I look forward to work.",
+    "We look forward to support from the team.",
+    "I look forward to your visit.",
+    "He suggested to them a new plan.",
+    "I was told that he left.",
+    "We were told that the office is closed.",
+    "He is more senior than me.",
+    "I prefer walking rather than driving.",
+    "I prefer to walk.",
+    "We are going to home base.",
+    "The links go to home pages.",
+    "Although small, it is strong, but it is slow.",
+    "Although he tried, nothing but luck helped.",
+    "Just between you and me, it is fine.",
+    "What you are doing is wrong.",
+    "What you are saying is that we lost?",
+    "Where you are going matters.",
+    "When you are ready, can you call me?",
+    "What if you are late?",
+    "Can you tell me where the station is?",
+    "I know where he is.",
+    "How are you?",
+    "How you do it is up to you.",
+    "What a lovely day.",
+    "What he said was true.",
+    "Your welcome speech was good.",
+    "Who's going to the market?",
+    "Who's there?",
+    "These changes affect the whole team.",
+    "Everyone excepted from the rule may leave.",
+    "This setting lets users go home.",
+    "You may march in April.",
+    "He said to me that he is busy.",
+    "The teacher said his name.",
+    "My father said them slowly.",
+    "The lights are on and the doors are shut.",
+    "I know that the results were good.",
+    "My parents have three cars.",
+    "The staff are friendly.",
+    "The police are here.",
+    "The stairs were steep.",
+    "The data is clear.",
+    "The media is biased.",
+    "The headquarters is in Pune.",
+    "The sales team was happy.",
+    "The sports club has a pool.",
+    "The goods were sent.",
+    "The boys' is the red one.",
+    "It is suggested to use the newer version.",
+    "Each retains its original licence.",
+    "There are a cat and two dogs.",
+    "There are a best and a worst case.",
+    "One of my own is here.",
 ];
 
 /// Correct or legitimately varied sentences that must produce no advice at all.

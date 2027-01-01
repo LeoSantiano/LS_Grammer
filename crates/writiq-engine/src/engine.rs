@@ -288,6 +288,10 @@ impl Engine {
             if c.kind == "spelling" && !worth_spellchecking(&chars[c.start..c.end], &c.replacements) {
                 return false;
             }
+            // "Where you are going" is never "Were you are going": the word order is the question.
+            if c.rule == "harper.WereWhere" && followed_by_subject_and_be(&toks, c.end) {
+                return false;
+            }
             if c.rule == "harper.SplitWords" && splits_after_prefix(&c.replacements) {
                 return false;
             }
@@ -315,6 +319,14 @@ impl Engine {
             // is local and the word comes from the writer's variety, nothing is raised by Harper.
             true
         });
+
+        // "delhi" means "Delhi", not "deli": a fix that only changes capitals is the likeliest one.
+        for c in cands.iter_mut().filter(|c| c.kind == "spelling") {
+            let written = chars[c.start..c.end].iter().collect::<String>().to_lowercase();
+            if let Some(i) = c.replacements.iter().position(|r| r.to_lowercase() == written) {
+                c.replacements[..=i].rotate_right(1);
+            }
+        }
 
         (cands, foreign)
     }
@@ -512,6 +524,10 @@ fn build_linter(dict: &Arc<MergedDictionary>, config: &Config) -> LintGroup {
 /// Map a Harper lint kind to Writiq's category, a kind slug, a title and a precedence.
 fn classify(rule_key: &str, kind: LintKind) -> (Category, &'static str, &'static str, u8) {
     use Category::*;
+    // "More better" is a mistake, not a wordy choice.
+    if rule_key == "AdjectiveDoubleDegree" {
+        return (Correctness, "grammar", "Grammar", 2);
+    }
     match kind {
         LintKind::Spelling => (Correctness, "spelling", "Spelling", 0),
         LintKind::Typo => (Correctness, "typo", "Typo", 1),
@@ -650,6 +666,13 @@ fn splits_after_prefix(suggestions: &[String]) -> bool {
     suggestions.first().is_some_and(|s| {
         s.split_whitespace().next().is_some_and(|first| PREFIXES.contains(&first.to_lowercase().as_str()))
     })
+}
+
+/// Whether the words after `end` are a subject and a form of "be": "you are", "he was".
+fn followed_by_subject_and_be(toks: &[text::Tok], end: usize) -> bool {
+    let mut next = toks.iter().filter(|t| t.start >= end && t.kind != text::TokKind::Space);
+    next.next().is_some_and(|t| t.is_any(&["i", "you", "he", "she", "it", "we", "they"]))
+        && next.next().is_some_and(|t| t.is_any(&["am", "is", "are", "was", "were"]))
 }
 
 fn quotes_balanced(chars: &[char]) -> bool {

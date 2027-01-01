@@ -60,6 +60,15 @@ adb shell input keyevent KEYCODE_HOME
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 && pass "Installed the APK" || { fail "Install: $(tail -1 "$OUT/install.txt")"; exit 1; }
+if adb shell dumpsys package app.writiq > "$OUT/package.txt" && [ -s "$OUT/package.txt" ]; then
+  if grep -Eq 'android\.accessibilityservice\.AccessibilityService|android\.permission\.BIND_ACCESSIBILITY_SERVICE' "$OUT/package.txt"; then
+    fail "The Android APK declares an Accessibility service"
+  else
+    pass "The Android APK does not declare an Accessibility service"
+  fi
+else
+  fail "Could not verify the installed package services"
+fi
 adb logcat -c
 
 start=$(date +%s%N)
@@ -92,7 +101,7 @@ summary_box=$(python3 "$UI" "$OUT/ui.xml" bounds "suggestions?: ")
 size=$(adb shell wm size | tr -d '\r' | awk '{print $NF}')
 density=$(adb shell wm density | tr -d '\r' | awk '{print $NF}')
 echo "NOTE screen $size at density $density; summary $summary_box" >> "$SUMMARY"
-if grep -Eq '^(Rewrite|Set up local AI)$' "$OUT/2-editor.txt"; then
+if grep -Eq '^(Set up local AI|Download)$' "$OUT/2-editor.txt"; then
   fail "The editor exposed AI setup before opt-in"
 else
   pass "The editor checks text without exposing AI setup"
@@ -128,7 +137,7 @@ adb shell "am start -a android.intent.action.PROCESS_TEXT -t text/plain --es and
 if r=$(wait_for "suggestions?: " 30); then pass "Fix with Writiq panel checked the selected text: $(label "$r")"; else fail "Fix with Writiq panel did not check the text"; fi
 shot 5-panel
 screen_text 5-panel
-if grep -Eq '^(Rewrite|Set up local AI)$' "$OUT/5-panel.txt"; then
+if grep -Eq '^(Set up local AI|Download)$' "$OUT/5-panel.txt"; then
   fail "The Fix with Writiq panel exposed AI setup before opt-in"
 else
   pass "The Fix with Writiq panel checks text without exposing AI setup"

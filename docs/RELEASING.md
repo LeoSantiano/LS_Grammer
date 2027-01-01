@@ -79,24 +79,34 @@ Compare their signer certificate SHA-256 digests and check that the new APK has
 the same application ID and a higher `versionCode`. Then test installing the new
 APK over the old one on a device or emulator with the old app's data in place.
 
-Without a release key, CI signs the APK with a temporary test key: it installs for testing, but
-each build has a different key, so updates between test builds need an uninstall first.
+Every build type uses that key (see [AGENTS.md](../AGENTS.md)). Gradle's `verifySigningIdentity`
+task runs before any APK or bundle is packaged and stops the build if the key is missing or its
+certificate is not the one on the published APKs (SHA-256 `04bf30e7…0c1524`). Compiling and unit
+tests work without the key.
+
+In CI, the Android job compiles, tests and builds the native library without the key, but makes no
+APK and skips the emulator test until the key is in the repository secrets. Each run keeps the
+native library as the `android-native-libraries` artifact. To package locally without the Android
+NDK, unpack it into `apps/android/app/src/main/jniLibs`; an older copy there means an older engine.
 
 Use `:app:assemblePreview` when you need to try a build alongside an existing installation.
 The separate Writiq Preview app has its own storage and stays off the public APK update channel.
 
-To sign releases:
+To let CI sign releases:
 
-1. Create a key once and keep it safe; losing it means you can never update the app:
-   `keytool -genkeypair -v -keystore writiq.jks -alias writiq -keyalg RSA -keysize 4096 -validity 10000`
+1. Use the existing `android-release.p12`. Never create another key: installed copies accept updates
+   only from this one.
 2. Add four repository secrets in GitHub (*Settings*, *Secrets and variables*, *Actions*):
-   `WRITIQ_ANDROID_KEYSTORE_BASE64` (the output of `base64 -w0 writiq.jks`),
-   `WRITIQ_ANDROID_KEYSTORE_PASSWORD`, `WRITIQ_ANDROID_KEY_ALIAS`, `WRITIQ_ANDROID_KEY_PASSWORD`.
+   `WRITIQ_ANDROID_KEYSTORE_BASE64` (the output of `base64 -w0 android-release.p12`),
+   `WRITIQ_ANDROID_KEYSTORE_PASSWORD`, `WRITIQ_ANDROID_KEY_ALIAS` (`writiq-android`), `WRITIQ_ANDROID_KEY_PASSWORD`
+   (the same as the store password).
 3. CI then signs the APK with that key.
 
-For Google Play: register a developer account (one-time fee), build an app bundle with
-`./gradlew bundleRelease`, and complete the Data safety form. See [the privacy policy](../PRIVACY.md)
-for the app's update checks and optional model downloads.
+For Google Play: register a developer account (one-time fee) and build the bundle with
+`./gradlew :app:bundlePlay`. Set up Play App Signing with the existing app signing key, so copies
+installed from GitHub can update in place. The Play build leaves updates to Google Play and includes
+Live Suggestions, so complete the Accessibility declaration as well as the Data safety form, and
+describe the focused-field access in the store listing. See [the privacy policy](../PRIVACY.md).
 
 ## Browser extension
 

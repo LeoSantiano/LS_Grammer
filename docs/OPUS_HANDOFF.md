@@ -2,6 +2,10 @@
 
 **1 January 2027 · Santosh Kumar Sethi · Local working copy**
 
+> **Update, 1 January 2027:** ye handoff likhte waqt Android 0.2.4 already published tha. Dono lines ab
+> merge ho chuki hain, aur section 4 ka signing conflict Gradle aur CI mein fix ho gaya hai. Current
+> state ke liye [STATUS.md](STATUS.md) dekho.
+
 **GitHub se continue karte waqt** `chore/local-release-signing` branch checkout karo. Is handoff ke saath 27 modified aur 13 naye files commit mein include kiye gaye hain. Neeche ka HEAD aur untracked list commit se pehle ka snapshot hai. Clean checkout expected hai. Local signing credentials is commit ka hissa nahi hain.
 
 Opus, Writiq ko current working state se continue karo. Pehla practical sawaal hai ki Samsung Keyboard use karte hue kisi doosre app mein likhne par Writiq sahi waqt pe suggestion dikhata hai ya nahi, aur Apply karne par sirf intended text badalta hai ya nahi. In-app sample pass hua hai. Cross-app experience ka proof abhi pending hai.

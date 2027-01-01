@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +65,11 @@ private val STRICTNESS = listOf(
 
 private fun gb(bytes: Long) = if (bytes >= 1_000_000_000) String.format(Locale.US, "%.1f GB", bytes / 1e9) else "${bytes / 1_000_000} MB"
 
+/** Opens the setup screen in src/live. Callers check `live_suggestions_available` first. */
+internal fun openLiveSuggestionsSetup(context: Context) {
+    context.startActivity(Intent().setClassName(context, "app.writiq.ui.LiveSuggestionsActivity"))
+}
+
 private fun open(context: Context, intent: Intent) {
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -73,7 +79,7 @@ private fun open(context: Context, intent: Intent) {
 }
 
 @Composable
-internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
+internal fun SettingsPage(updates: AndroidUpdates, onUpdate: (String) -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val s by Writiq.settings.collectAsState()
     val context = LocalContext.current
@@ -169,13 +175,13 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
                 KeyboardSettings()
 
                 SectionTitle("Writiq in other apps")
-                var liveSetup by remember { mutableStateOf(false) }
-                Text("Live suggestions", style = MaterialTheme.typography.titleSmall)
-                Hint("See and apply corrections in supported apps while using your current keyboard.")
-                OutlinedButton(onClick = { liveSetup = true }, modifier = Modifier.padding(vertical = 8.dp)) {
-                    Text("Manage live suggestions")
+                if (booleanResource(R.bool.live_suggestions_available)) {
+                    Text("Live suggestions", style = MaterialTheme.typography.titleSmall)
+                    Hint("See and apply corrections in supported apps while using your current keyboard.")
+                    OutlinedButton(onClick = { openLiveSuggestionsSetup(context) }, modifier = Modifier.padding(vertical = 8.dp)) {
+                        Text("Manage live suggestions")
+                    }
                 }
-                if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
                 Text("Fix with Writiq", style = MaterialTheme.typography.titleSmall)
                 Hint("Select text in any app, then choose Fix with Writiq from the menu (it may be under ⋮). Corrections go straight back into the app when it allows editing.")
                 Spacer(Modifier.height(10.dp))
@@ -193,7 +199,7 @@ internal fun SettingsPage(updates: AndroidUpdates, onClose: () -> Unit) {
 
                 if (updates.supportsPublicUpdates) {
                     SectionTitle("App updates")
-                    UpdateSettings(updates)
+                    UpdateSettings(updates, onUpdate)
                 }
 
                 SectionTitle("About")

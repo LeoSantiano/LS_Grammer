@@ -1,10 +1,12 @@
 //! Writiq's own rules.
 //!
-//! Harper provides a broad, fast base of English rules. Writiq adds rules in three areas the
+//! Harper provides a broad, fast base of English rules. Writiq adds rules in four areas the
 //! base does not cover well, each chosen for high precision:
 //!
 //! * [`learner`]: constructions common among people who speak English as an additional
 //!   language (stative verbs in the continuous form, "suggest someone to", "cope up with", …).
+//! * [`grammar`]: number, agreement, verb form and question order, where the base rules stay silent
+//!   or offer a wrong word ("informations" → "deformations").
 //! * [`audience`]: expressions that are perfectly normal in one variety of English (often
 //!   Indian English) but may confuse readers elsewhere. These are only raised when the writer
 //!   says their audience is global, or when the writer's own variety is different.
@@ -12,6 +14,7 @@
 
 pub mod audience;
 pub mod concise;
+pub mod grammar;
 pub mod learner;
 
 use crate::text::{Sentence, Tok, TokKind};
@@ -77,6 +80,7 @@ impl Ctx<'_> {
 pub fn run_all(ctx: &Ctx) -> Vec<Hit> {
     let mut hits = Vec::new();
     learner::run(ctx, &mut hits);
+    grammar::run(ctx, &mut hits);
     audience::run(ctx, &mut hits);
     concise::run(ctx, &mut hits);
     hits
@@ -86,6 +90,7 @@ pub fn run_all(ctx: &Ctx) -> Vec<Hit> {
 pub fn all_rules() -> Vec<&'static RuleInfo> {
     let mut v = Vec::new();
     v.extend(learner::RULES.iter().copied());
+    v.extend(grammar::RULES.iter().copied());
     v.extend(audience::RULES.iter().copied());
     v.extend(concise::RULES.iter().copied());
     v
