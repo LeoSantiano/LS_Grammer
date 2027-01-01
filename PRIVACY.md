@@ -7,8 +7,8 @@ of Writiq reads, keeps and sends. If anything here stops being true, it is a bug
 
 - Your text is checked on your own device. It is never sent anywhere.
 - There is no account, analytics, telemetry, crash reporting or advertising.
-- The only connection any Writiq app makes is to download an AI model, and only when you ask
-  for one.
+- Writiq connects to download AI models at your request. The Windows and Android apps also
+  check GitHub for updates when you open them. You can turn off automatic checks in Settings.
 
 ## What Writiq keeps on your device
 
@@ -26,6 +26,10 @@ not copied to backup services.
 ## Network connections
 
 - **Checking and rewriting:** none. Both run on your device.
+- **App updates:** Writiq asks GitHub for the latest public release at startup or when you
+  check manually. Android waits at least a day between successful automatic checks. The request
+  includes no writing, settings or account identifiers. GitHub can see your IP address. When you
+  choose to download an update, Writiq opens its GitHub release page in your browser.
 - **AI model downloads:** when you choose *Download* for a model, Writiq fetches that file from
   Hugging Face (huggingface.co and its download servers). As with any download, Hugging Face can
   see your IP address and which file was requested. No text, settings or identifier of yours is
@@ -47,8 +51,11 @@ at other times.
 
 **Android.** *Fix with Writiq* receives only the text you selected and chose to send to it. The
 spell checker receives text only from apps that use Android's spell checking, and only if you
-choose Writiq as your spell checker in system settings; it keeps nothing. Writiq asks for one
-permission, internet access, which is used only for model downloads.
+choose Writiq as your spell checker in system settings. The optional live suggestions service uses
+Android Accessibility to check text as you type in supported, focused editors while the keyboard is
+open. It skips password fields, processes text on this device, and does not save or share it. It
+replaces text in the source app only when you apply a suggestion. You can turn off the service in
+Android Accessibility settings.
 
 **Browser extension.** The extension asks for the *storage* permission (for your settings) and
 runs on web pages so it can underline text you type there. It checks only multi-line text fields

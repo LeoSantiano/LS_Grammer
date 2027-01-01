@@ -3,11 +3,13 @@
   import { settings, saveSettings, resetAll, applyTheme } from '../lib/settings.svelte';
   import { isTauri, tauriInvoke } from '../lib/platform';
   import type { AiStatus } from '../lib/ai';
+  import { windowsReleasePage, type UpdateStatus } from '../lib/updates';
   import ModelManager from './ModelManager.svelte';
   import Icon from './Icon.svelte';
 
-  let { open = $bindable(), aiStatus = $bindable(), rules, onaichange, version }:
-    { open: boolean; aiStatus: AiStatus | null; rules: RuleDescription[]; onaichange: () => void; version: string } = $props();
+  let { open = $bindable(), aiStatus = $bindable(), rules, onaichange, version, updateStatus, oncheckupdate }:
+    { open: boolean; aiStatus: AiStatus | null; rules: RuleDescription[]; onaichange: () => void; version: string;
+      updateStatus: UpdateStatus; oncheckupdate: () => void } = $props();
 
   let dialog: HTMLDialogElement;
   let newWord = $state('');
@@ -192,13 +194,37 @@
         </div>
         {#if desktopError}<p class="error" role="alert">{desktopError}</p>{/if}
       </section>
+      <section>
+        <h3>Updates</h3>
+        <label class="toggle">
+          <input type="checkbox" checked={settings.automaticUpdateChecks} onchange={(event) => {
+            settings.automaticUpdateChecks = event.currentTarget.checked;
+            saveSettings();
+            if (settings.automaticUpdateChecks) oncheckupdate();
+          }} />
+          <span class="sw" aria-hidden="true"></span><span><b>Check GitHub for updates at startup</b></span>
+        </label>
+        <div class="row">
+          <button class="btn btn-outline" onclick={oncheckupdate} disabled={updateStatus === 'checking'}>
+            {updateStatus === 'checking' ? 'Checking…' : 'Check for updates'}
+          </button>
+          {#if typeof updateStatus === 'object'}
+            <a class="btn btn-outline" href={windowsReleasePage(updateStatus.version)}>Download Writiq {updateStatus.version}</a>
+          {/if}
+        </div>
+        {#if updateStatus === 'current'}
+          <p class="muted" role="status">No newer Windows release is available.</p>
+        {:else if updateStatus === 'failed'}
+          <p class="error" role="status">Couldn’t check for updates. Try again when you’re online.</p>
+        {/if}
+      </section>
     {/if}
 
     <section>
       <h3>Privacy</h3>
       <p class="muted">
         Writiq checks your writing on this device. It has no account, no analytics and no tracking, and it never
-        uploads your text. The only network use is downloading a local AI model when you ask for one.
+        uploads your text. {isTauri ? 'Writiq connects to GitHub for update checks and downloads local AI models when you ask.' : 'Writiq downloads local AI models when you ask.'}
         Your drafts and settings are stored on this device only.
       </p>
       <div class="row">
@@ -206,7 +232,7 @@
         <button class="btn btn-quiet danger" onclick={() => { if (confirm('Delete all drafts and settings on this device?')) resetAll(); }}><Icon name="trash" size={16} /> Delete all my data</button>
       </div>
     </section>
-    <p class="about">Writiq {version}. Free and open source under the Apache 2.0 licence. Grammar rules build on Harper by Automattic.</p>
+    <p class="about">Writiq {version}. Free and open source under the Apache 2.0 licence.</p>
   </div>
 </dialog>
 

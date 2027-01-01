@@ -64,3 +64,41 @@ test('works on a phone-sized screen', async ({ page }) => {
   await startWithSample(page);
   await expect(page.getByRole('toolbar', { name: 'Rewrite' })).toBeVisible();
 });
+
+test('Windows shows the installed version and checks for updates automatically or on request', async ({ page }) => {
+  const feed = 'https://api.github.com/repos/LeoSantiano/LS_Grammer/releases/latest';
+  let checks = 0;
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      value: {
+        invoke: async (command: string) => {
+          if (command === 'plugin:app|version') return '0.8.0';
+          if (command === 'ai_status') return { supported: false, models: [], active: null };
+        },
+      },
+    });
+  });
+  await page.route(feed, (route) => {
+    checks++;
+    return route.fulfill({ json: {
+      tag_name: 'v0.8.1', draft: false, prerelease: false,
+      assets: [{ name: 'Writiq_0.8.1_x64-setup.exe', state: 'uploaded' }],
+    } });
+  });
+
+  await startWithSample(page);
+  await expect(page.getByText('Writiq 0.8.1 is available.')).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText(/^Writiq 0\.8\.0\./)).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Check GitHub for updates at startup' }).uncheck();
+  await page.reload();
+  await expect(page.locator('.wq-issue').first()).toBeVisible({ timeout: 30_000 });
+  expect(checks).toBe(1);
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('link', { name: 'Download Writiq 0.8.1' })).toHaveAttribute(
+    'href', 'https://github.com/LeoSantiano/LS_Grammer/releases/tag/v0.8.1',
+  );
+  expect(checks).toBe(2);
+});

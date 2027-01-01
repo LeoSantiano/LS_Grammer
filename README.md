@@ -44,6 +44,8 @@ before you apply it. You always see a word-by-word comparison and choose whether
 
 ## Get Writiq
 
+The Windows and Android apps can check for new stable builds in [GitHub Releases](https://github.com/LeoSantiano/LS_Grammer/releases).
+
 Builds are produced by continuous integration on every push. Open the latest successful run of
 the **CI** workflow under the repository's *Actions* tab and download:
 
@@ -100,10 +102,9 @@ is in [Quality](docs/QUALITY.md).
 
 ## Privacy
 
-Writiq makes no network connections while you write. The only connection any Writiq app makes is
-to download an AI model from Hugging Face when you ask for one, and that download is checked
-against the model's published fingerprint before it is used. There is no analytics, telemetry,
-account or advertising. Details: [Privacy](PRIVACY.md).
+Writing checks and rewrites run offline. Writiq downloads AI models from Hugging Face at your
+request and verifies their published fingerprints. The Windows and Android apps can also check
+GitHub for updates. There is no analytics, telemetry, account or advertising. Details: [Privacy](PRIVACY.md).
 
 ## Licence
 

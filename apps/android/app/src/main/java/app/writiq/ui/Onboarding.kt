@@ -93,6 +93,10 @@ fun Onboarding(onDone: (variety: String) -> Unit) {
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+            Hint(
+                "Keyboard suggestions work offline without a download. If you want advanced rewrites later, you can choose a model in Settings and see its size before downloading.",
+                Modifier.padding(bottom = 12.dp),
+            )
         }
         Button(
             onClick = { onDone(variety) },

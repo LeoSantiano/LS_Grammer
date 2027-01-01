@@ -151,3 +151,32 @@ labels and positions only).
 3. The Writiq keyboard on real phones: typing feel, key sizes, TalkBack, speed on low-end devices.
 4. Firefox packaging, then a Microsoft Word add-in.
 5. An inline layer for Windows (UI Automation) if testing shows demand beyond fix-anywhere.
+
+## Pending: Grammarly for Android comparison
+
+- [ ] Run Grammarly and Writiq side by side on the same physical Android phone. Record the phone,
+  OS, keyboard, app versions, and Grammarly plan. Use USB or wireless ADB for Writiq diagnostics
+  and test captures. Use the installed Grammarly app's observable behavior and public docs as
+  the comparison baseline. Review the GitHub plugin if its repository is supplied and there is
+  a specific question the benchmark cannot answer.
+- [ ] Use identical synthetic text in email, messaging, browser text fields, and a rich-text
+  editor. Exercise setup and permission prompts, keyboard compatibility, suggestion timing,
+  apply and dismiss, caret and text preservation, field switching, app blocking, password-field
+  exclusion, and airplane mode. Record supported fields, failed replacements, false positives,
+  missed errors, and median and p95 time from input to a visible suggestion. Include cold starts
+  and rapid edits.
+- [ ] Compare spelling, grammar, clarity, Indian English, Romanized Hindi, and rewrites that must
+  preserve numbers, names, and negation. Record pros and cons for each difference, identify
+  reproducible Writiq failures, and propose which fixes or features to add based on the results.
+
+The working-tree baseline includes optional Android Live Suggestions, the Writiq keyboard,
+Android spell checking, and the **Fix with Writiq** selection action. Verify Live Suggestions
+and local-model performance on the phone as part of this task.
+
+### Physical-phone results
+
+- Installed signed Writiq Preview 0.2.2 (build 4) over USB on a Samsung Galaxy S21 FE
+  (SM-G990B2) running Android 16 with Samsung Keyboard. Grammarly 2.128.0 was installed.
+- In Preview, selected Indian English and ran the built-in sample letter. Preview showed seven
+  suggestions: five correctness, one clarity, and one audience. **Fix 5** applied all five
+  corrections and preserved the sample's Indian English expressions and Romanized Hindi.

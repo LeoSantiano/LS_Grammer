@@ -1,5 +1,7 @@
 package app.writiq.ui
 
+import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import app.writiq.R
 import app.writiq.engine.AiStatus
 import app.writiq.engine.FactReport
@@ -57,16 +60,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Local AI for the whole process: which models are installed and the downloads in flight. It
- * outlives screens, so a download keeps going while the writer moves around the app.
+ * Installed models and the download state shared by Settings and the foreground service.
  */
 object AiState {
     data class Download(val received: Long, val total: Long, val stage: String)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val cancelled = mutableSetOf<String>()
+    private val cancelled = ConcurrentHashMap.newKeySet<String>()
 
     var status by mutableStateOf<AiStatus?>(null)
         private set
@@ -94,40 +97,60 @@ object AiState {
         return installed.firstOrNull { it.id == Writiq.settings.value.model } ?: installed.firstOrNull()
     }
 
-    /** The model to suggest first on this device: the recommended one if memory allows. */
+    /** Suggest the smallest download that fits this phone. */
     fun suggested(): ModelInfo? {
         val models = status?.models ?: return null
-        return models.firstOrNull { it.recommended && fits(it) } ?: models.filter { fits(it) }.minByOrNull { it.sizeBytes }
+        return models.filter { fits(it) }.minByOrNull { it.sizeBytes }
     }
 
-    fun download(id: String) {
+    fun download(context: Context, id: String) {
         if (id in downloads) return
         errors.remove(id)
-        cancelled.remove(id)
         downloads[id] = Download(0, 0, "starting")
-        scope.launch {
-            var last = 0L
-            try {
-                Writiq.download(id) { received, total, stage ->
-                    val now = SystemClock.elapsedRealtime()
-                    if (now - last >= 200 || stage != "downloading") {
-                        last = now
-                        scope.launch { if (id in downloads) downloads[id] = Download(received, total, stage) }
-                    }
-                }
-                if (Writiq.settings.value.model == null) Writiq.update { it.copy(model = id) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (!cancelled.remove(id)) errors[id] = e.message ?: "The download stopped."
-            } finally {
-                downloads.remove(id)
-                refresh()
-            }
+        val intent = Intent(context, ModelDownloadService::class.java).putExtra(ModelDownloadService.MODEL_ID, id)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (_: RuntimeException) {
+            downloadUnavailable(id, "Couldn't start the download. Open Writiq and try again.")
         }
     }
 
+    internal suspend fun runDownload(id: String, serviceScope: CoroutineScope) {
+        var last = 0L
+        try {
+            if (id in cancelled) return
+            Writiq.download(id) { received, total, stage ->
+                if (id in cancelled) {
+                    Writiq.cancelDownload(id)
+                } else {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - last >= 200 || stage != "downloading") {
+                        last = now
+                        serviceScope.launch {
+                            if (id in downloads && id !in cancelled) downloads[id] = Download(received, total, stage)
+                        }
+                    }
+                }
+            }
+            if (id !in cancelled && Writiq.settings.value.model == null) Writiq.update { it.copy(model = id) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (id !in cancelled) errors[id] = e.message ?: "The download stopped."
+        } finally {
+            downloads.remove(id)
+            cancelled.remove(id)
+            refresh()
+        }
+    }
+
+    internal fun downloadUnavailable(id: String, message: String) {
+        if (!cancelled.remove(id)) errors[id] = message
+        downloads.remove(id)
+    }
+
     fun cancel(id: String) {
+        if (id !in downloads) return
         cancelled.add(id)
         Writiq.cancelDownload(id)
     }
@@ -212,31 +235,14 @@ private val LANGUAGES = listOf("Hindi", "Bengali", "Tamil", "Telugu", "Marathi",
 @Composable
 fun RewriteMenu(
     selectionWords: Int,
+    modelName: String,
     onRun: (task: JSONObject, title: String) -> Unit,
-    onSetUp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val status = AiState.status
-    val model = AiState.chosen()
     Sheet(onDismiss) {
         Text("Rewrite", style = Heading.copy(fontSize = MaterialTheme.typography.headlineSmall.fontSize))
         Hint(if (selectionWords > 0) "Your selection, $selectionWords ${if (selectionWords == 1) "word" else "words"}" else "The whole text")
         Spacer(Modifier.height(8.dp))
-        if (status != null && !status.supported) {
-            Hint(status.reason ?: "Local AI isn't available on this device. Checking still works fully.")
-            return@Sheet
-        }
-        if (model == null) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Rewriting uses a small AI model that runs on your phone. Download it once and it works offline, with nothing sent anywhere.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onSetUp, modifier = Modifier.fillMaxWidth()) { Text("Set up local AI") }
-            Spacer(Modifier.height(8.dp))
-            return@Sheet
-        }
         var custom by remember { mutableStateOf("") }
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ACTIONS.forEach { a ->
@@ -268,7 +274,7 @@ fun RewriteMenu(
                 Button(enabled = custom.isNotBlank(), onClick = { onRun(task("custom").put("instruction", custom.trim()), "Your instruction") }) { Text("Run") }
             }
             Spacer(Modifier.height(10.dp))
-            Hint("${model.name} runs on this phone. Nothing you write leaves it.")
+            Hint("$modelName runs on this phone. Nothing you write leaves it.")
             Spacer(Modifier.height(8.dp))
         }
     }

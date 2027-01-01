@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Writiq Preview</string>
+    <string name="fix_with_writiq">Fix with Writiq Preview</string>
+    <string name="spell_checker_label">Writiq Preview (on this device)</string>
+    <string name="keyboard_label">Writiq Preview keyboard</string>
+    <string name="live_suggestions_label">Writiq Preview live suggestions</string>
+</resources>

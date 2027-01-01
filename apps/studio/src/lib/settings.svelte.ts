@@ -15,6 +15,8 @@ export interface Settings {
   hotkey: string;
   /** Desktop: start minimised to the tray when the computer starts. */
   launchAtLogin: boolean;
+  /** Desktop: look for a new stable release at startup. */
+  automaticUpdateChecks: boolean;
 }
 
 const KEY = 'writiq.settings.v1';
@@ -29,6 +31,7 @@ const DEFAULTS: Settings = {
   aiModel: null,
   hotkey: 'Ctrl+Alt+W',
   launchAtLogin: false,
+  automaticUpdateChecks: true,
 };
 
 function load(): Settings {

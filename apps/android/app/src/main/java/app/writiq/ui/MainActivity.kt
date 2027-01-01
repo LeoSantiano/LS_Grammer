@@ -56,16 +56,19 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.writiq.R
 import app.writiq.engine.Writiq
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     companion object {
-        /** Extra that opens Settings, used by "Fix with Writiq" to set up local AI. */
+        /** Opens Settings from the Writiq keyboard. */
         const val OPEN_SETTINGS = "app.writiq.OPEN_SETTINGS"
     }
 
@@ -78,8 +81,8 @@ class MainActivity : ComponentActivity() {
         Writiq.init(this)
         take(intent)
         setContent {
-            WritiqTheme {
-                val settings by Writiq.settings.collectAsState()
+            val settings by Writiq.settings.collectAsState()
+            WritiqTheme(window, darkHeader = !settings.onboarded) {
                 if (!settings.onboarded) {
                     Onboarding { variety -> Writiq.update { it.copy(variety = variety, onboarded = true) } }
                 } else {
@@ -118,17 +121,21 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
     val editor = remember { EditorState(scope, Writiq.loadDraft() ?: SAMPLE_LETTER) }
+    val updates = remember(context) { AndroidUpdates(context) }
     val settings by Writiq.settings.collectAsState()
+    val rewriteModel = if (settings.advancedAi) AiState.chosen() else null
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var session by remember { mutableStateOf<RewriteSession?>(null) }
     var moreOpen by remember { mutableStateOf(false) }
+    var liveSetup by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
     var viewport by remember { mutableIntStateOf(0) }
     val padTop = with(density) { 18.dp.toPx() }
 
-    LaunchedEffect(Unit) { AiState.refresh() }
+    LaunchedEffect(settings.advancedAi) { if (settings.advancedAi) AiState.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { updates.check() } }
     // Re-check whenever the writer changes what Writiq should look for.
     LaunchedEffect(settings.variety, settings.audience, settings.strictness, settings.personalWords, settings.disabledRules, settings.ignored) {
         editor.schedule(0)
@@ -205,9 +212,15 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                             moreOpen = false
                             editor.setText(SAMPLE_LETTER, "Sample letter")
                         })
+                        DropdownMenuItem(text = { Text("Live suggestions in other apps") }, onClick = {
+                            moreOpen = false
+                            liveSetup = true
+                        })
                     }
                 }
             }
+
+            updates.notice?.let { version -> UpdateNotice(version, onDismiss = { updates.dismiss(version) }) }
 
             Surface(
                 modifier = Modifier
@@ -257,12 +270,14 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                         val n = editor.fixAll()
                         toast = "Fixed $n ${if (n == 1) "mistake" else "mistakes"}"
                     }) { Text("Fix $fixable") }
-                    Spacer(Modifier.width(8.dp))
                 }
-                Button(onClick = { overlay = Overlay.Rewrite }, enabled = editor.text.isNotBlank()) {
-                    Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Rewrite")
+                if (rewriteModel != null) {
+                    if (fixable > 0) Spacer(Modifier.width(8.dp))
+                    Button(onClick = { overlay = Overlay.Rewrite }, enabled = editor.text.isNotBlank()) {
+                        Icon(painterResource(R.drawable.ic_spark), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Rewrite")
+                    }
                 }
             }
         }
@@ -278,25 +293,24 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
             }
         }
 
+        if (liveSetup) LiveSuggestionsSetup { liveSetup = false }
+
         when (overlay) {
-            Overlay.Rewrite -> {
+            Overlay.Rewrite -> rewriteModel?.let { model ->
                 val sel = editor.value.selection
                 val hasSelection = !sel.collapsed && editor.text.substring(sel.min, sel.max).isNotBlank()
                 val words = if (hasSelection) editor.text.substring(sel.min, sel.max).trim().split(Regex("\\s+")).size else 0
                 RewriteMenu(
                     selectionWords = words,
+                    modelName = model.name,
                     onRun = { task, title ->
-                        val model = AiState.chosen()
-                        if (model != null) {
-                            val start = if (hasSelection) sel.min else 0
-                            val end = if (hasSelection) sel.max else editor.text.length
-                            val s = RewriteSession(task, title, start, end, editor.text.substring(start, end), model)
-                            session = s
-                            s.run(scope)
-                            overlay = Overlay.Review
-                        }
+                        val start = if (hasSelection) sel.min else 0
+                        val end = if (hasSelection) sel.max else editor.text.length
+                        val s = RewriteSession(task, title, start, end, editor.text.substring(start, end), model)
+                        session = s
+                        s.run(scope)
+                        overlay = Overlay.Review
                     },
-                    onSetUp = { overlay = Overlay.Settings },
                     onDismiss = { overlay = null },
                 )
             }
@@ -320,7 +334,7 @@ private fun MainScreen(shared: StateFlow<String?>, consumeShared: () -> Unit, op
                     onClose = { overlay = null },
                 )
             }
-            Overlay.Settings -> SettingsPage(version = remember { Writiq.version() }) { overlay = null }
+            Overlay.Settings -> SettingsPage(updates) { overlay = null }
             null -> Unit
         }
     }
